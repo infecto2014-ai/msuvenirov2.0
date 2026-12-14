@@ -1,0 +1,129 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Logo from '@/components/Logo.astro';
+import '@/styles/merch-home.css';
+import { site } from '@/data/site';
+---
+<BaseLayout title="Конструктор сувениров — Мастерская сувениров" description="Создайте макет, проверьте размер печати и добавьте изделие в корзину." homeConcept noindex analytics>
+  <link slot="head" rel="stylesheet" href="/editor-module/styles/konstruktor.css" />
+  <link slot="head" rel="modulepreload" href="/editor-module/src/main.js" />
+  <script slot="head" is:inline>
+    // A direct visit opens the front of a new T-shirt. Deep links choose their own artwork.
+    if (!location.search) {
+      const cover = document.createElement('link');
+      cover.rel = 'preload';
+      cover.as = 'image';
+      cover.href = '/editor-module/assets/products/tshirt-front.webp';
+      document.head.append(cover);
+    }
+  </script>
+  <header class="editor-nav" slot="header">
+    <a href="/" aria-label="Мастерская сувениров — на главную"><Logo inverse size={40}/></a>
+    <span class="print-context" hidden></span>
+    <a href="/smeta" target="_blank" rel="noopener" data-order="" data-cart-link>Корзина</a>
+  </header>
+  <div id="konstruktor"><p role="status">Открываем конструктор…</p>
+    <noscript>Для редактирования включите JavaScript. Обсудить макет можно по телефону <a href={site.phoneHref}>{site.phone}</a>.</noscript>
+  </div>
+</BaseLayout>
+<style>
+  .editor-nav, #konstruktor { width: min(100%, var(--layout-max)); margin-inline: auto; }
+  .editor-nav:not(:global(.kz-top)) { display: flex; align-items: center; gap: 1rem; padding-inline: 1rem; min-height: 60px; background: #171717; color: white; }
+  .editor-nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: inherit; text-decoration: none; }
+  .editor-nav:not(:global(.kz-top)) [data-order] { margin-left: auto; }
+  .print-context { font-size: .85rem; }
+  #konstruktor { --font: inherit; height: 100dvh; min-height: 0; }
+  #konstruktor :global(.kz-measure text) { font-family: var(--font); }
+  #konstruktor :global(p[role="alert"]), #konstruktor > p { padding: 1rem; }
+</style>
+<script is:inline>
+  window.loadKonstruktor = () => import('/editor-module/src/main.js');
+</script>
+<script>
+  import { site } from '@/data/site';
+  import { getEstimate } from '@/lib/estimate';
+  import { editDesignUrl } from '@/lib/editor-links';
+  import { editorVariants } from '@/lib/editor-catalog';
+  import { readDesign } from '@/lib/editor-storage';
+  import { calculatorPrintReference, editorQuote, type EditorDoc } from '@/lib/editor-price';
+  import { saveEstimateDesign, type EditorPayload } from '@/lib/estimate-design';
+  declare global {
+    interface Window {
+      loadKonstruktor: () => Promise<{ mountKonstruktor: (root: HTMLElement, options: Record<string, unknown>) => Promise<unknown> }>;
+    }
+  }
+
+  async function start() {
+    const root = document.querySelector<HTMLElement>('#konstruktor')!;
+    const navigation = document.querySelector<HTMLElement>('.editor-nav')!;
+    const fallback = navigation.cloneNode(true);
+    const params = new URLSearchParams(location.search);
+    const itemId = params.get('item');
+    const pages: Record<string, string> = { tshirt: '/pechat-na-futbolkah', hoodie: '/pechat-na-hudi', shopper: '/pechat-na-shopperah', cap: '/pechat-na-kepkah', mug: '/pechat-na-kruzhkah', 'mug-chameleon': '/pechat-na-kruzhkah',
+      ...Object.fromEntries(editorVariants.map(({ model, product }) => [model, product === 'notebook' ? '/bloknoty' : '/fotopodarki'])),
+    };
+    const item = itemId && getEstimate().find(i => i.id === itemId);
+    let initialDoc: EditorDoc | undefined;
+    try {
+      if (itemId) {
+        const record = item && item.design && await readDesign(item.design.key);
+        if (!record) throw new Error('Эта позиция или её проект больше не хранятся в браузере.');
+        initialDoc = record.doc;
+        initialDoc.order.quantity = item.qty;
+      }
+      const { mountKonstruktor } = await window.loadKonstruktor();
+      root.replaceChildren();
+      const model = initialDoc?.productId || params.get('product') || 'tshirt';
+      const side = params.get('side');
+      const formats = params.get('prints')?.split(',') ?? params.getAll('format');
+      const reference = itemId || params.has('project') ? null :
+        calculatorPrintReference(model, params.get('color'), Number(params.get('quantity')), formats);
+      const sourcePage = pages[model];
+      const previous = document.referrer && new URL(document.referrer);
+      const siteRoot = new URL('.', new URL(site.constructorUrl, location.href)).pathname;
+      const fromSite = previous && previous.origin === location.origin && previous.pathname.startsWith(siteRoot) && previous.pathname !== location.pathname;
+      await mountKonstruktor(root, {
+        navigation,
+        demo: import.meta.env.PUBLIC_ORDER_DEMO === 'true',
+        liveEditor: 'https://msuvenirov.ru/konstruktor',
+        initialDoc,
+        product: model,
+        side,
+        color: initialDoc?.color || params.get('color') || undefined,
+        quantity: initialDoc?.order.quantity || Number(params.get('quantity')) || undefined,
+        returnUrl: fromSite ? previous.href : sourcePage ?? siteRoot,
+        quote: editorQuote,
+        calculatorReference: reference,
+        async onEstimate(payload: EditorPayload) {
+          const savedId = await saveEstimateDesign(payload, itemId, item ? item.design?.key : undefined);
+          if (!savedId) throw new Error('Не удалось сохранить позицию сметы.');
+          history.replaceState(null, '', editDesignUrl(savedId));
+          location.assign((pages[payload.doc.productId] ?? '/') + '#zakaz');
+        },
+      });
+      if (fromSite && history.length > 1) {
+        root.querySelector('a.kz-back')?.addEventListener('click', (event) => {
+          if (!(event instanceof MouseEvent) || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          history.back();
+        });
+      }
+      if (reference) {
+        const context = document.querySelector<HTMLElement>('.print-context')!;
+        context.textContent = 'В калькуляторе · ' + reference.formats;
+        const showReference = () => { context.hidden = root.dataset.product !== model; };
+        new MutationObserver(showReference).observe(root, { attributes: true, attributeFilter: ['data-product'] });
+        showReference();
+      }
+    } catch (error) {
+      const message = document.createElement('p');
+      message.setAttribute('role', 'alert');
+      message.textContent = error instanceof Error ? error.message : 'Не удалось открыть конструктор.';
+      if (root.contains(navigation)) root.before(fallback);
+      root.replaceChildren(message);
+    }
+  }
+  void start();
+  // Going back to a bfcached editor must read the newly saved row (and its latest revision).
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+</script>

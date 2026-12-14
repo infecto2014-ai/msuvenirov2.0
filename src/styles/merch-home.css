@@ -1,0 +1,111 @@
+@font-face {
+  font-family: 'Caveat';
+  src: url('/fonts/merch/caveat-700-cyrillic.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Caveat';
+  src: url('/fonts/merch/caveat-700-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2191, U+2193, U+2212, U+2215;
+}
+
+body.merch-home {
+  --merch-header-size: 4.25rem;
+  --merch-paper: #fafaf9;
+  --merch-ink: #101010;
+  --merch-lime: #c8ff00;
+  --merch-muted: #60605a;
+  --merch-shadow: rgb(16 16 16 / .18);
+  --merch-type-shadow-opacity: .24;
+  --ink: var(--merch-ink);
+  --muted: var(--merch-muted);
+  --blue: var(--merch-ink);
+  --blue-hover: #333330;
+  --focus: var(--merch-ink);
+  --sky: #eeefeb;
+  --sky-2: #f5f5f2;
+  --line: #deded8;
+  --shadow-btn: none;
+  color: var(--merch-ink);
+  background: var(--merch-paper);
+  padding-bottom: 0;
+}
+
+@media (min-width: 45rem) {
+  body.merch-home { --merch-header-size: 4.75rem; }
+}
+
+.merch-home :focus-visible {
+  outline: 2px solid var(--merch-ink);
+  outline-offset: 6px;
+}
+
+.merch-home .merch-section-title {
+  font-family: 'Merch Oswald', var(--font);
+  font-size: clamp(2.65rem, 6.8cqi, 7.5rem);
+  font-weight: 700;
+  line-height: .99;
+  letter-spacing: -.05em;
+  transform: skewX(-13deg);
+  transform-origin: left bottom;
+}
+
+.merch-home .skip-link {
+  background: var(--merch-lime);
+  color: var(--merch-ink);
+}
+[data-selection-editor][hidden] { display: none; }
+
+.home-landing {
+  --faq-answer-animation: home-text-in;
+  --faq-answer-duration: 220ms;
+}
+
+/* Резервируем высоту нижних блоков до их отрисовки при прокрутке. */
+@media screen and (max-width: 47.99rem) and (scripting: enabled) {
+  .home-landing :is(.order-guide, .merch-faq, .location) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 50rem;
+  }
+  .home-landing .merch-faq { contain-intrinsic-block-size: auto 72rem; }
+}
+
+@media (max-width: 47.99rem) {
+  .home-landing :is(main, footer) { overflow-wrap: anywhere; }
+}
+
+@keyframes home-text-in {
+  from { opacity: .84; }
+  to { opacity: 1; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .home-landing {
+    --home-heading: home-heading-in 800ms cubic-bezier(.2, .8, .2, 1) backwards;
+    --home-line-delay: 90ms;
+  }
+
+  .home-landing [data-reveal="waiting"] { opacity: 0; }
+  .home-landing [data-reveal="enter"]:not(h2) {
+    animation: home-fade-in 500ms ease backwards, home-rise 600ms ease backwards;
+  }
+
+  /* Keep the type's original skew. The mask only clips the incoming line. */
+  .home-landing h2[data-reveal="enter"]:not(:has(> span)),
+  .home-landing h2[data-reveal="enter"] > span {
+    animation: var(--home-heading);
+  }
+  .home-landing h2[data-reveal="enter"] > span + span { animation-delay: var(--home-line-delay); }
+
+  @keyframes home-heading-in {
+    from { translate: 0 45px; clip-path: inset(0 -20% 100%); }
+    to { translate: 0 0; clip-path: inset(-15% -20%); }
+  }
+  @keyframes home-fade-in { from { opacity: 0; } }
+  @keyframes home-rise { from { translate: 0 28px; } }
+}

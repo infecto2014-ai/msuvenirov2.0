@@ -1,20 +1,20 @@
 ---
-// The owner's logo (CorelDRAW original, text converted to paths so it renders the same in every browser).
-// Colour follows `currentColor`: black (ink) on light backgrounds, white with `inverse`.
+// The owner's logo (CorelDRAW original, text converted to paths). Colour follows `currentColor`:
+// ink on light backgrounds, white with `inverse`. Decorative here — wrap it in a link with its own label.
 import logoSvg from '@/assets/logo.svg?raw';
 
 interface Props {
   inverse?: boolean;
-  /** logo height in px on desktop (phones get 85% of it) */
+  headerMotion?: boolean;
+  /** height in px */
   size?: number;
+  class?: string;
 }
-const { inverse = false, size = 54 } = Astro.props;
+const { inverse = false, headerMotion = false, size = 44, class: cls } = Astro.props;
 const svg = logoSvg.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 ---
 
-<a href="/" class:list={['logo', { inverse }]} style={`--logo-h: ${size}px`} aria-label="Мастерская сувениров — на главную">
-  <Fragment set:html={svg} />
-</a>
+<span class:list={['logo', { inverse }, cls]} data-logo-motion={headerMotion || undefined} style={`--logo-h: ${size}px`} set:html={svg} />
 
 <style>
   .logo {
@@ -22,25 +22,44 @@ const svg = logoSvg.replace('<svg ', '<svg aria-hidden="true" focusable="false" 
     align-items: center;
     flex: none;
     color: var(--ink);
-    text-decoration: none;
-    transition: opacity 0.2s ease;
   }
-  .logo:hover {
-    color: var(--ink);
-    opacity: 0.8;
-  }
-  .logo.inverse,
-  .logo.inverse:hover {
-    color: #fff;
+  .logo.inverse {
+    color: var(--white);
   }
   .logo :global(svg) {
     display: block;
     height: var(--logo-h);
     width: auto;
   }
+  .logo[data-logo-motion] {
+    --logo-swing-angle: 8deg;
+    --logo-turn-angle: 14deg;
+    --logo-drop-scale: 1.25;
+    color: var(--merch-ink, #101010);
+  }
+  [data-logo-motion] :global(svg) {
+    overflow: visible;
+  }
+  [data-logo-motion] :global([data-logo-shirt]) {
+    transform-box: view-box;
+    transform-origin: 154px 30px;
+  }
+  [data-logo-motion] :global([data-logo-drop]) {
+    fill: var(--merch-lime, #c8ff00);
+    transform-box: fill-box;
+    transform-origin: center bottom;
+  }
+  [data-logo-motion] :global([data-logo-outline]) {
+    stroke: currentColor;
+    stroke-width: 0.85px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
   @media (max-width: 560px) {
-    .logo :global(svg) {
-      height: calc(var(--logo-h) * 0.85);
-    }
+    .logo[data-logo-motion] { --logo-drop-scale: 1.32; }
   }
 </style>
+
+<script>
+  import '@/scripts/header-logo';
+</script>

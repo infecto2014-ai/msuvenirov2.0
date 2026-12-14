@@ -1,5 +1,8 @@
 // Business facts (NAP), contacts and navigation — one place for the whole site.
 
+const opens = '11:00';
+const closes = '20:00';
+
 export const site = {
   name: 'Мастерская сувениров',
   url: 'https://msuvenirov.ru',
@@ -8,14 +11,15 @@ export const site = {
   email: 'msuvenirov39@yandex.ru',
   address: {
     city: 'Калининград',
-    street: 'ул. Генерала Челнокова, 11, стр. 1',
+    street: 'ул. Генерала Челнокова, 9',
     place: 'ТЦ «Экватор», 2 этаж',
     region: 'Калининградская область',
     lat: 54.737514,
     lng: 20.487384,
   },
-  hours: 'Ежедневно 10:00–20:00',
-  hoursSchema: 'Mo-Su 10:00-20:00',
+  opens, closes,
+  hours: `Ежедневно ${opens}–${closes}`,
+  hoursSchema: `Mo-Su ${opens}-${closes}`,
   founded: 2019,
   legal: {
     name: 'ИП Леднева Анна Сергеевна',
@@ -27,17 +31,19 @@ export const site = {
     max: 'https://max.ru/u/f9LHodD0cOLo7HDSJw672fSH82yru_atZ9KDVODSf_2mghJHg1xe7H2qOC8',
     vk: 'https://vk.com/msuvenirov39',
   },
+  /** онлайн-конструктор принтов */
+  constructorUrl: '/konstruktor',
   yandexMapsOrg: 'https://yandex.ru/maps/org/105530576058',
   twoGis: 'https://2gis.ru/kaliningrad/firm/70000001042531447/tab/reviews',
   avito: 'https://www.avito.ru/brands/i75765968/all/predlozheniya_uslug',
   /**
-   * Ratings on review platforms — update by hand (checked by the owner 01.11.2026).
+   * Update the rating and its verification date together after checking the platform.
    * Shown as text with links; NOT put into AggregateRating markup (self-published ratings are not allowed there).
    */
   ratings: [
-    { platform: 'Авито', rating: 5.0, count: 84, unit: 'отзыва', href: 'https://www.avito.ru/brands/i75765968/all/predlozheniya_uslug' },
-    { platform: 'Яндекс Карты', rating: 4.9, count: 22, unit: 'оценки', href: 'https://yandex.ru/maps/org/105530576058/reviews/' },
-    { platform: '2ГИС', rating: 4.6, count: 31, unit: 'оценка', href: 'https://2gis.ru/kaliningrad/firm/70000001042531447/tab/reviews' },
+    { platform: 'Авито', checked: '2026-11-01', rating: 5.0, href: 'https://www.avito.ru/brands/i75765968/all/predlozheniya_uslug' },
+    { platform: 'Яндекс Карты', checked: '2026-12-11', rating: 4.9, href: 'https://yandex.ru/maps/org/105530576058/reviews/' },
+    { platform: '2ГИС', checked: '2026-12-13', rating: 4.8, href: 'https://2gis.ru/kaliningrad/firm/70000001042531447/tab/reviews' },
   ],
   metrikaId: 108361089,
 } as const;
@@ -45,17 +51,14 @@ export const site = {
 export interface NavLink {
   href: string;
   label: string;
-  /** for pages that have no services.ts entry (own .astro page): card picture and price on /uslugi */
-  image?: string;
-  calc?: { category: string; product: string };
   /** nested pages shown as a collapsible list under this link in the menu (owner, 06.11.2026: «Печать на одежде») */
   children?: NavLink[];
 }
 
-/** a group's links with the nested ones listed right after their parent (footer, /uslugi, active-page checks) */
+/** a group's links with the nested ones listed right after their parent (footer and active-page checks) */
 export const flatLinks = (links: NavLink[]): NavLink[] => links.flatMap((l) => [l, ...(l.children ?? [])]);
 
-/** Service landing pages grouped for the menu and footer. Must match src/data/services.ts slugs. */
+/** Service landing pages grouped for the menu and footer. */
 export const serviceNav: { group: string; links: NavLink[] }[] = [
   {
     group: 'Одежда',
@@ -65,15 +68,16 @@ export const serviceNav: { group: string; links: NavLink[] }[] = [
         label: 'Печать на одежде',
         children: [
           { href: '/pechat-na-futbolkah', label: 'Футболки' },
+          { href: '/pechat-na-polo', label: 'Поло' },
           { href: '/pechat-na-hudi', label: 'Худи' },
           { href: '/pechat-na-shopperah', label: 'Шопперы' },
           { href: '/pechat-na-kepkah', label: 'Бейсболки' },
-          { href: '/pechat-na-specodezhde', label: 'Спецодежда', image: '/portfolio/corporate-polo.webp', calc: { category: 'textile', product: 'own-item' } },
-          { href: '/pechat-na-sportivnoy-forme', label: 'Спортивная форма', image: '/portfolio/sport-jersey.webp', calc: { category: 'textile', product: 'own-item' } },
+          { href: '/pechat-na-specodezhde', label: 'Спецодежда' },
+          { href: '/pechat-na-sportivnoy-forme', label: 'Спортивная форма' },
         ],
       },
-      { href: '/sublimacionnaya-pechat', label: 'Сублимационная печать', image: '/portfolio/sublimation-anime.webp', calc: { category: 'textile', product: 'sub-print' } },
-      { href: '/dtf-pechat', label: 'DTF и сублимация без нанесения', image: '/img/showcase/tshirt.webp', calc: { category: 'transfers', product: 'sub-sheet' } },
+      { href: '/sublimacionnaya-pechat', label: 'Сублимационная печать' },
+      { href: '/dtf-pechat', label: 'DTF и сублимация без нанесения' },
     ],
   },
   {
@@ -81,17 +85,17 @@ export const serviceNav: { group: string; links: NavLink[] }[] = [
     links: [
       { href: '/pechat-na-kruzhkah', label: 'Печать на кружках' },
       { href: '/znachki', label: 'Значки' },
-      { href: '/breloki', label: 'Брелоки' },
-      { href: '/magnity', label: 'Магниты' },
-      { href: '/nakleyki', label: 'Стикеры' },
       { href: '/fotopodarki', label: 'Фотоподарки' },
+      { href: '/novogodnie-podarki', label: 'Новогодние подарки' },
+      { href: '/nakleyki', label: 'Стикеры' },
     ],
   },
   {
     group: 'Полиграфия',
     links: [
       { href: '/vizitki', label: 'Визитки' },
-      { href: '/poligrafiya', label: 'Листовки и блокноты' },
+      { href: '/poligrafiya', label: 'Листовки и флаеры' },
+      { href: '/bloknoty', label: 'Блокноты' },
       { href: '/kalendari', label: 'Календари' },
       { href: '/shirokoformatnaya-pechat', label: 'Широкоформатная печать' },
     ],
@@ -99,18 +103,14 @@ export const serviceNav: { group: string; links: NavLink[] }[] = [
 ];
 
 export const mainNav: NavLink[] = [
-  { href: '/price', label: 'Цены и калькулятор' },
-  { href: '/korporativnym-klientam', label: 'Компаниям' },
-  { href: '/portfolio', label: 'Работы' },
-  { href: '/stati', label: 'Статьи' },
+  { href: site.constructorUrl, label: 'Конструктор' },
+  { href: '/korporativnym-klientam', label: 'Для бизнеса' },
+  { href: '/portfolio', label: 'Наши работы' },
   { href: '/o-nas', label: 'О нас' },
-  { href: '/kontakty', label: 'Контакты' },
+  { href: '/otzyvy', label: 'Отзывы' },
 ];
 
 export const infoNav: NavLink[] = [
-  { href: '/trebovaniya-k-maketam', label: 'Требования к макетам' },
-  { href: '/faq', label: 'Вопросы и ответы' },
+  { href: '/#faq', label: 'Вопросы и ответы' },
   { href: '/otzyvy', label: 'Отзывы' },
-  { href: '/public-offer', label: 'Публичная оферта' },
-  { href: '/privacy-policy', label: 'Политика конфиденциальности' },
 ];

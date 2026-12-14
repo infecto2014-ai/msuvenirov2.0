@@ -1,24 +1,88 @@
 ---
-import ContentPageView from '@/components/ContentPageView.astro';
-import PortfolioGrid from '@/components/PortfolioGrid.astro';
-import Reviews from '@/components/Reviews.astro';
-import { aboutPage } from '@/data/pages';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ConceptHeader from '@/components/home-concept/ConceptHeader.astro';
+import MerchLocation from '@/components/home-concept/MerchLocation.astro';
+import MerchFooter from '@/components/home-concept/MerchFooter.astro';
+import { aboutTechnologies, aboutFaq, aboutJourney } from '@/data/about';
 import { site } from '@/data/site';
-const facts = [
-  { big: String(site.founded), small: 'год открытия мастерской' },
-  { big: '10+', small: 'лет опыта в печати' },
-  { big: '1 шт', small: 'минимальный заказ на большинство изделий' },
-  { big: '7 дней', small: 'в неделю, 10:00–20:00' },
+import { breadcrumbs, faqPage, BUSINESS_ID } from '@/lib/schema';
+import '@/styles/merch-home.css';
+
+const schema = [
+  breadcrumbs([{ name: 'Главная', href: '/' }, { name: 'О нас', href: '/o-nas' }]),
+  faqPage(aboutFaq),
+  { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'О нас — Мастерская сувениров', url: `${site.url}/o-nas`, about: { '@id': BUSINESS_ID } },
 ];
 ---
-
-<ContentPageView page={aboutPage} path="/o-nas" crumb="О нас" mark="Мастерской сувениров" facts={facts}>
-  <Fragment slot="after">
-    <div class="band band-ink">
-      <PortfolioGrid />
+<BaseLayout title="Мастерская сувениров в Калининграде — адрес и контакты" description={`«Мастерская сувениров», Калининград, ${site.address.street}, ${site.address.place}. ${site.hours}. Приходите посмотреть образцы печати или забрать заказ.`} path="/o-nas" schema={schema} homeConcept>
+  <ConceptHeader slot="header" />
+  <header class="intro">
+    <div class="intro-inner">
+      <nav class="crumbs" aria-label="Хлебные крошки"><a href="/">Главная</a><span aria-hidden="true">/</span><span aria-current="page">О нас</span></nav>
+      <div class="intro-row">
+        <h1 data-arrive>О мастерской</h1>
+        <div class="intro-copy" data-arrive>
+          <p>Мастерская открылась в Калининграде в {site.founded} году. Печатаем на одежде и сувенирах. В ТЦ «Экватор» можно посмотреть образцы, обсудить макет и забрать заказ.</p>
+          <a href="/portfolio">Посмотреть наши работы <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
     </div>
-    <div class="band">
-      <Reviews limit={3} />
+  </header>
+  <div id="contacts"><MerchLocation /></div>
+  <section class="practical" aria-labelledby="process-title">
+    <div class="practical-inner">
+      <h2 id="process-title" data-arrive>Как готовим заказ</h2>
+      <ol class="journey">
+        {aboutJourney.map(({ title, text }) => <li><h3>{title}</h3><p>{text}</p></li>)}
+      </ol>
     </div>
-  </Fragment>
-</ContentPageView>
+  </section>
+  <section class="practical" aria-labelledby="practical-title">
+    <div class="practical-inner">
+      <h2 id="practical-title" data-arrive>Вопросы о заказах</h2>
+      <div class="questions">
+        <details id="about-technologies">
+          <summary>Что у нас можно напечатать</summary>
+          <ul>{aboutTechnologies.map(t => <li>{t.href ? <a href={t.href}>{t.title}</a> : <strong>{t.title}</strong>}<p>{t.text}</p></li>)}</ul>
+        </details>
+        {aboutFaq.map(({ q, a }) => <details><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+    </div>
+  </section>
+  <MerchFooter slot="footer" />
+</BaseLayout>
+<style>
+  .intro, .practical { background: var(--merch-paper); color: var(--merch-ink); }
+  .intro-inner, .practical-inner { width: 100%; max-width: var(--layout-max); margin-inline: auto; padding-inline: clamp(1.125rem, 3.5vw, 3.9rem); }
+  .crumbs { display: flex; gap: .65rem; padding-top: 1.5rem; font-size: .875rem; color: var(--merch-muted); }
+  .crumbs a, .intro-copy a { text-underline-offset: .22em; }
+  .intro-row { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); align-items: center; gap: 2rem; padding-block: clamp(2rem,4vw,4rem); }
+  .intro h1, .practical h2 { width: fit-content; font-family: 'Merch Oswald', var(--font); font-weight: 700; line-height: 1.05; letter-spacing: -.048em; }
+  .intro h1 { position: relative; isolation: isolate; font-size: clamp(2.9rem, 6.5vw, 6rem); transform: skewX(-11deg); transform-origin: left bottom; }
+  .intro h1::after { content: ''; position: absolute; z-index: -1; inset: auto 0 .03em; height: .14em; background: var(--merch-lime); transform: rotate(-1deg); }
+  .intro-copy { max-width: 32rem; }
+  .intro-copy p { font-size: clamp(1rem, 1.45vw, 1.3rem); line-height: 1.5; }
+  .intro-copy a { display: inline-flex; align-items: center; gap: .8rem; margin-top: .4rem; min-height: 44px; font-weight: 600; }
+  .practical-inner { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 2rem; padding-block: clamp(2.25rem,4vw,4.5rem); }
+  .practical h2 { font-size: clamp(2.2rem,4vw,4rem); transform: skewX(-11deg); transform-origin: left bottom; align-self: start; }
+  .journey { margin: 0; padding-inline-start: 1.3rem; max-width: 36rem; line-height: 1.55; }
+  .journey li + li { margin-top: 1rem; }
+  .journey h3 { font-weight: 600; }
+  .questions details { border-top: 1px solid #b5b6af; }
+  .questions details:last-child { border-bottom: 1px solid #b5b6af; }
+  .questions summary { min-height: 48px; padding: .95rem 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-weight: 600; cursor: pointer; list-style: none; }
+  .questions summary::-webkit-details-marker { display: none; }
+  .questions summary::after { content: '+'; font: 500 1.4rem/1 var(--font); }
+  .questions details[open] summary::after { content: '−'; }
+  .questions details > p, .questions ul { max-width: 36rem; padding-bottom: 1.15rem; line-height: 1.55; }
+  .questions li + li { margin-top: .7rem; }
+  .questions a { text-underline-offset: .2em; font-weight: 600; }
+  @media(max-width: 48rem) {
+    .intro-row { grid-template-columns: 1fr; gap: 1.25rem; }
+    .practical-inner { grid-template-columns: 1fr; gap: 1.5rem; }
+  }
+  @media(prefers-reduced-motion: no-preference) {
+    .intro [data-entered], .practical h2[data-entered] { animation: intro-arrival .72s var(--ease-out) backwards; }
+    @keyframes intro-arrival { from { translate: 0 .8rem; opacity: .65; } }
+  }
+</style>

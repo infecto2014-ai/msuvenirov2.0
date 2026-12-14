@@ -2,6 +2,10 @@
 // Calculators, price tables, "от N ₽" labels and JSON-LD offers are all derived from this file.
 // Prices are in rubles. A tier `{ from, price }` applies when qty >= from.
 
+import { coloredShopperMinimum, naturalCotton, shopperMinimum, whiteShopperMinimum } from '../../public/editor-module/src/products/souvenirs/shopper-stock.js';
+
+export const shopperAvailability = `Натуральные и чёрные — от 1 шт., белые — от ${whiteShopperMinimum} шт., остальные — от ${coloredShopperMinimum} шт.`;
+
 export interface Tier {
   from: number;
   price: number;
@@ -51,6 +55,10 @@ export interface QtyConfig {
   freeFrom?: number;
   /** above `max` the price is set individually (clothing: more than 50 pcs) — the last tier reads «20–50 шт» */
   individualAbove?: boolean;
+  /** Unlisted whole runs at or above orderMin can be requested at an individual price. */
+  individualOther?: boolean;
+  /** Absolute minimum order. For an exact-run product, min describes its first priced run. */
+  orderMin?: number;
   /** above `max` the order is counted as another product of the same category (set of 3×3 stickers → epoxy stickers) */
   moreIn?: { product: string; label: string; dims?: Record<string, number> };
 }
@@ -68,7 +76,12 @@ export interface Quote {
   /** price is a lower bound ("от"); exact price confirmed by the manager */
   from?: boolean;
   /** human-readable lines that sum up to `unit` (per piece) or to `total` */
-  breakdown: { label: string; amount: number; per: 'шт' | 'заказ' }[];
+  breakdown: {
+    label: string; amount: number; per: 'шт' | 'заказ';
+    /** Position before price ranking, so identical prints on different sides remain editable. */
+    printIndex?: number;
+    discount?: { percent: number; original: number };
+  }[];
   /** cheaper tier available at a larger quantity */
   next?: { qty: number; unit: number };
   notes: string[];
@@ -83,6 +96,7 @@ export interface Product {
   short?: string;
   image?: string;
   qty: QtyConfig;
+  qtyFor?: (sel: Selection) => QtyConfig;
   options?: OptionGroup[];
   dims?: DimInput[];
   /** quantities at which the price per piece drops (for the tier ladder in the UI) */
@@ -90,6 +104,8 @@ export interface Product {
   quote: (sel: Selection) => Quote;
   /** smallest run for this selection when it depends on the size (stickers: minimum order sum); default qty.min */
   minQty?: (sel: Selection) => number;
+  /** why the smallest run is above 1 for this selection («Цветные футболки — от 5 шт»); undefined without a minimum */
+  minQtyNote?: (sel: Selection) => string | undefined;
   /** static price table for the HTML price list (always visible, indexable) */
   table?: PriceTable;
   /** lowest possible price per piece, for "от N ₽" labels */
@@ -142,8 +158,11 @@ const round = (n: number) => Math.round(n * 100) / 100;
 export const rub = (n: number): string =>
   `${n.toLocaleString('ru-RU', { maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 1 : 0 })} ₽`;
 
+export const DELIVERY_NOTE = `По Калининграду доставляем по тарифу Яндекса. Заказы дороже ${rub(5000)} доставляем по городу бесплатно.`;
+
 /** Labels for price tiers: exact print runs for presets, ranges for free quantities. */
 export const qtyLabels = (from: number[], qty: QtyConfig): string[] => {
+  if (qty.individualOther) return from.map(run => `${run} шт`);
   if (qty.individualAbove || qty.moreIn) {
     const labels = rangeLabels(from);
     labels[labels.length - 1] = `${from[from.length - 1]}–${qty.max} шт`;
@@ -265,6 +284,18 @@ function fixed(id: string, name: string, price: number, opts: { short?: string; 
   };
 }
 
+// Услуги из действующего прайса мастерской, которых нет в калькуляторах.
+// Не добавляем их в меню и корзину без настроенных форм заказа.
+export const workshopRates = [
+  fixed('car-decal', 'Наклейка на автомобиль', 700, { from: true }),
+  fixed('onevision', 'Печать на плёнке OneVision, 1 м²', 1450),
+  fixed('frosted-beer', 'Пивная кружка с матированием', 950, { from: true }),
+  fixed('frosted-glass', 'Бокал с матированной надписью', 950, { from: true }),
+  fixed('sequin-pillow', 'Подушка с пайетками', 1200),
+  fixed('medal', 'Сувенирная медаль', 400),
+  fixed('velour-cap', 'Велюровая бейсболка с печатью', 1250),
+];
+
 // ---------------------------------------------------------------- textile
 
 /** DTF transfer price per print by format; tiers 1–4 / 5–19 / 20+. */
@@ -277,11 +308,41 @@ export const dtfPrint: Record<'a6' | 'a5' | 'a4' | 'a3', { label: string; size: 
 type Format = keyof typeof dtfPrint;
 
 /**
- * Several prints on one item: the most expensive print is charged in full, the next one at 70%,
- * the rest at 50% (owner, 01.11.2026). Prints are ranked by price, not by the order they were picked:
- * A6 + A3 + A4 = A3 + A4 −30% + A6 −50%.
+ * Several prints on one item: the most expensive print is charged in full, every next one at 70%
+ * (owner, 16.11.2026; before: third and later −50%). Prints are ranked by price, not by the order they were picked:
+ * A6 + A3 + A4 = A3 + A4 −30% + A6 −30%.
  */
-export const extraPrintFactor = [1, 0.7, 0.5];
+export const extraPrintFactor = [1, 0.7, 0.7];
+
+export const OWN_PRINT_SURCHARGE_PERCENT = 15;
+export const OWN_PRINT_NOTE = `На вашей вещи каждое нанесение стоит на ${OWN_PRINT_SURCHARGE_PERCENT}% дороже, чем на вещи мастерской. После скидок округляем цену каждого нанесения до ближайших 5 ₽.`;
+
+/** Apply both percentages before rounding each placement to the nearest 5 ₽. */
+export function textilePrintPrice(base: number, own: boolean, discountFactor = 1): number {
+  const percent = own ? 100 + OWN_PRINT_SURCHARGE_PERCENT : 100;
+  const discountedPercent = Math.round(discountFactor * 100);
+  return Math.round(base * percent * discountedPercent / (100 * 100 * 5)) * 5;
+}
+
+/** Default minimum for coloured blanks. The shopper's natural and white cotton have their own rules. */
+export const COLOR_MIN = { tshirt: 5, polo: 5, hoodie: 5, shopper: coloredShopperMinimum, cap: 10 } as const;
+/** Standard stock colours for clothing other than cotton shoppers. */
+export const COLOR_FREE = ['white', 'black'];
+
+/** The owner's 11 garment colours (T-shirts, hoodies, cotton shoppers, caps), swatches from the owner's list. */
+export const GARMENT_COLORS: Choice[] = [
+  { id: 'white', label: 'Белый', swatch: '#ffffff' },
+  { id: 'black', label: 'Чёрный', swatch: '#1b1b1d' },
+  { id: 'yellow', label: 'Жёлтый', swatch: '#ffe000' },
+  { id: 'green', label: 'Зелёный', swatch: '#0a7d4a' },
+  { id: 'brown', label: 'Коричневый', swatch: '#7e4e2a' },
+  { id: 'red', label: 'Красный', swatch: '#e31e36' },
+  { id: 'orange', label: 'Оранжевый', swatch: '#ff6a2a' },
+  { id: 'pink', label: 'Розовый', swatch: '#f2bccb' },
+  { id: 'gray', label: 'Серый', swatch: '#8c8c8c' },
+  { id: 'blue', label: 'Синий', swatch: '#2e5fd8' },
+  { id: 'lilac', label: 'Сиреневый', swatch: '#6a64a8' },
+];
 
 const formatChoices = (formats: Format[], withNone: boolean): Choice[] => [
   ...(withNone ? [{ id: 'none', label: 'Нет' }] : []),
@@ -303,40 +364,44 @@ function garment(args: {
   formats: Format[];
   /** max number of print places */
   places: number;
-  colors?: boolean;
-  /** own colour set instead of white/black/other-from-10 (e.g. shopper: light, black, other from 20) */
-  colorSet?: { choices: Choice[]; otherMin: number; what: string };
+  /** Minimum and wording for colours ordered in batches. */
+  colors?: { min: number; noun: string };
   /** priced up to this quantity, more — individually (default GARMENT_MAX) */
   max?: number;
   /** offer «своя вещь»: e.g. 'футболка' → choice «Своя футболка», only the print is charged */
   own?: string;
+  /** word forms for a non-feminine `own` (hoodie: «Наше худи» / «Своё худи», «его», «на нём»); default — feminine */
+  ownForms?: { ours: string; own: string; it: string; onIt: string };
 }): Product {
-  const placeLabels = ['Основной принт', 'Второй принт', 'Третий принт', 'Четвёртый принт'];
+  const placeLabels = ['Основной принт', 'Второй принт', 'Третий принт', 'Четвёртый принт', 'Пятый принт'];
   const options: OptionGroup[] = [];
   const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  const ownForms = args.ownForms ?? { ours: `Наша ${args.own}`, own: `Своя ${args.own}`, it: 'её', onIt: 'ней' };
   if (args.own) {
     options.push({
       id: 'blank',
       label: cap(args.own),
       type: 'one',
       choices: [
-        { id: 'ours', label: `Наша ${args.own}`, hint: 'с печатью' },
-        { id: 'own', label: `Своя ${args.own}`, hint: 'только печать' },
+        { id: 'ours', label: ownForms.ours, hint: 'с печатью' },
+        { id: 'own', label: ownForms.own, hint: 'только печать' },
       ],
       default: 'ours',
     });
   }
-  const isOwn = (sel: Selection) => !!args.own && one(sel, 'blank', 'ours') === 'own';
-  const colorSet = args.colorSet ?? (args.colors ? { choices: [{ id: 'white', label: 'Белый' }, { id: 'black', label: 'Чёрный' }], otherMin: 10, what: 'Футболки других цветов (кроме белого и чёрного)' } : undefined);
-  if (colorSet) {
+  const isOwn = (sel: Selection) => !args.blank || (!!args.own && one(sel, 'blank', 'ours') === 'own');
+  const colors = args.colors;
+  const palette = args.id === 'shopper' ? [naturalCotton, ...GARMENT_COLORS] : GARMENT_COLORS;
+  const colorMinimum = (id: string) => args.id === 'shopper' ? shopperMinimum(id) :
+    COLOR_FREE.includes(id) ? 1 : colors?.min ?? 1;
+  if (colors) {
     options.push({
       ...(args.own ? { hideWhen: { group: 'blank', value: 'own' } } : {}),
       id: 'color',
       label: 'Цвет изделия',
       type: 'one',
-      // otherMin 0 → only the listed colours, no «другой цвет»
-      choices: colorSet.otherMin ? [...colorSet.choices, { id: 'other', label: 'Другой цвет', hint: `от ${colorSet.otherMin} шт` }] : colorSet.choices,
-      default: colorSet.choices[0].id,
+      choices: palette.map(c => colorMinimum(c.id) === 1 ? c : { ...c, hint: `от ${colorMinimum(c.id)} шт` }),
+      default: palette[0].id,
     });
   }
   for (let i = 0; i < args.places; i++) {
@@ -360,19 +425,33 @@ function garment(args: {
   /** prints ranked from the most expensive to the cheapest, each with its discount factor */
   const ranked = (sel: Selection, qty: number) =>
     prints(sel)
-      .map((f) => ({ f, base: dtfPrint[f].tiers.length ? tierPrice(dtfPrint[f].tiers, qty) : 0 }))
+      .map((f, index) => ({ f, index, base: dtfPrint[f].tiers.length ? tierPrice(dtfPrint[f].tiers, qty) : 0 }))
       .sort((a, b) => b.base - a.base)
-      .map((p, i) => ({ ...p, k: extraPrintFactor[Math.min(i, 2)] }));
+      .map((p, i) => {
+        const k = extraPrintFactor[Math.min(i, 2)];
+        return { ...p, k, amount: textilePrintPrice(p.base, isOwn(sel), k) };
+      });
   const unitAt = (sel: Selection, qty: number) => {
     let u = args.blank && !isOwn(sel) ? tierPrice(args.blank, qty) : 0;
-    for (const p of ranked(sel, qty)) u += p.base * p.k;
-    return round(u);
+    for (const p of ranked(sel, qty)) u += p.amount;
+    return u;
   };
   const breakpoints = (sel: Selection) => {
     const set = new Set<number>([1, 5, 20]);
     args.blank?.forEach((t) => set.add(t.from));
     return [...set].sort((a, b) => a - b).map((from) => ({ from, price: unitAt(sel, from) }));
   };
+  /** Selection-specific minimum for blanks supplied by the workshop. */
+  const colourRule = (sel: Selection): { min: number; note: string } | undefined => {
+    if (!colors || isOwn(sel)) return undefined;
+    // Old «other», cap «khaki» and shopper «light» retain the standard coloured minimum.
+    const color = one(sel, 'color', palette[0].id);
+    const min = colorMinimum(color);
+    const noun = args.id === 'shopper' && color === 'white' ? 'Белые шопперы' : colors.noun;
+    return min === 1 ? undefined : { min, note: `${noun} — от ${min} шт` };
+  };
+  /** smallest run for the selected colour; 1 without a colour minimum */
+  const minQtyOf = (sel: Selection): number => colourRule(sel)?.min ?? 1;
   const blankMin = args.blank ? minPrice(args.blank) : 0;
   const maxQty = args.max ?? GARMENT_MAX;
   // price table columns: DTF tiers plus the blank's own tiers (caps: 1 / 10 / 30)
@@ -385,18 +464,19 @@ function garment(args: {
     // owner, 02.11.2026: prices up to 50 pcs; more than 50 — individual price (caps: up to 100)
     qty: { min: 1, max: maxQty, default: 1, individualAbove: true },
     options,
-    fromPrice: blankMin + minPrice(dtfPrint[args.formats[0]].tiers),
+    fromPrice: blankMin + textilePrintPrice(minPrice(dtfPrint[args.formats[0]].tiers), !args.blank),
     table: {
       columns: qtyLabels(cols, { min: 1, max: maxQty, default: 1, individualAbove: true }),
       rows: [
         ...(args.blank
           ? [{ label: args.name, cells: cols.map((q) => `${args.blankFrom ? 'от ' : ''}${rub(tierPrice(args.blank!, q))}`) }]
           : []),
-        ...args.formats.map((f) => ({ label: `+ печать DTF ${dtfPrint[f].label}`, cells: cols.map((q) => `+${rub(tierPrice(dtfPrint[f].tiers, q))}`) })),
+        ...args.formats.map((f) => ({ label: `+ печать DTF ${dtfPrint[f].label}`, cells: cols.map((q) => `+${rub(textilePrintPrice(tierPrice(dtfPrint[f].tiers, q), !args.blank))}`) })),
       ],
       note: `Больше ${maxQty} шт — цена рассчитывается индивидуально.`,
     },
     ladder: breakpoints,
+    ...(colors ? { minQty: minQtyOf, minQtyNote: (sel: Selection) => colourRule(sel)?.note } : {}),
     quote: (sel) => {
       const qty = sel.qty;
       const breakdown: Quote['breakdown'] = [];
@@ -408,20 +488,22 @@ function garment(args: {
       for (const p of rp) {
         breakdown.push({
           label: `Печать DTF ${dtfPrint[p.f].label}${p.k < 1 ? ` (−${Math.round((1 - p.k) * 100)}%)` : ''}`,
-          amount: round(p.base * p.k),
+          amount: p.amount,
+          printIndex: p.index,
+          discount: p.k < 1 ? { percent: Math.round((1 - p.k) * 100), original: textilePrintPrice(p.base, isOwn(sel)) } : undefined,
           per: 'шт',
         });
       }
-      if (rp.length > 1) notes.push('Несколько принтов: самый дорогой — по полной цене, следующий −30%, остальные −50%.');
+      if (rp.length > 1) notes.push('Несколько принтов: самый дорогой — по полной цене, каждый следующий −30%.');
       const unit = unitAt(sel, qty);
       const nb = breakpoints(sel).find((t) => t.from > qty && t.price < unit);
       let error: string | undefined;
-      if (colorSet && !isOwn(sel) && one(sel, 'color', colorSet.choices[0].id) === 'other' && qty < colorSet.otherMin) {
-        error = `${colorSet.what} — под заказ от ${colorSet.otherMin} шт.`;
-      }
+      const rule = colourRule(sel);
+      if (rule && qty < rule.min) error = rule.note;
       if (args.blankFrom && !isOwn(sel)) notes.push('Наличие и точную цену изделия уточнит менеджер.');
-      if (isOwn(sel)) notes.push(`${cap(`своя ${args.own}`)}: принесите её в мастерскую, напечатаем на ней. Подойдут хлопок, смесовые ткани, синтетика.`);
+      if (args.own && isOwn(sel)) notes.push(`${ownForms.own}: принесите ${ownForms.it} в мастерскую, напечатаем на ${ownForms.onIt}. Подойдут хлопок, смесовые ткани, синтетика.`);
       if (!args.blank) notes.push('Печать на вашем изделии. Подойдут хлопок, смесовые ткани, синтетика.');
+      if (isOwn(sel)) notes.push(OWN_PRINT_NOTE);
       if (qty >= maxQty) notes.push(`Нужно больше ${maxQty} шт? Цену рассчитаем индивидуально — отправьте заявку.`);
       return {
         unit,
@@ -467,9 +549,13 @@ function sublimated(args: { id: string; name: string; short: string; image?: str
   }
   const prints = (sel: Selection): SubFormat[] =>
     options.map((g, i) => one(sel, g.id, i === 0 ? args.formats[0] : 'none')).filter((v): v is SubFormat => v in subPrint);
+  const printAt = (f: SubFormat, qty: number) => textilePrintPrice(tierPrice(subPrint[f].tiers, qty), !args.blank);
   const unitAt = (sel: Selection, qty: number) =>
-    round((args.blank ? tierPrice(args.blank, qty) : 0) + prints(sel).reduce((a, f) => a + tierPrice(subPrint[f].tiers, qty), 0));
+    (args.blank ? tierPrice(args.blank, qty) : 0) + prints(sel).reduce((a, f) => a + printAt(f, qty), 0);
   const breaks = [...new Set([args.min, ...subTierFrom.filter((t) => t > args.min), ...(args.blank ?? []).map((t) => t.from)])].sort((a, b) => a - b);
+  // price table columns = the quote's steps: from the minimum (tshirt-sub: «10 шт», not «1–10 шт»), the print tiers above
+  // it and the blank's own steps (shopper-sub: 230 ₽ from 50 pcs) — every cell is the price at its column's first quantity
+  const cols = breaks;
   return {
     id: args.id,
     name: args.name,
@@ -477,12 +563,12 @@ function sublimated(args: { id: string; name: string; short: string; image?: str
     image: args.image,
     qty: { min: args.min, max: 2000, default: args.min },
     options,
-    fromPrice: (args.blank ? minPrice(args.blank) : 0) + Math.min(...args.formats.map((f) => minPrice(subPrint[f].tiers))),
+    fromPrice: (args.blank ? minPrice(args.blank) : 0) + textilePrintPrice(Math.min(...args.formats.map((f) => minPrice(subPrint[f].tiers))), !args.blank),
     table: {
-      columns: rangeLabels(subTierFrom),
+      columns: rangeLabels(cols),
       rows: [
-        ...(args.blank ? [{ label: args.name, cells: subTierFrom.map((q) => rub(tierPrice(args.blank!, Math.max(q, args.min)))) }] : []),
-        ...args.formats.map((f) => ({ label: `+ сублимация ${subPrint[f].label}`, cells: subPrint[f].tiers.map((t) => `+${rub(t.price)}`) })),
+        ...(args.blank ? [{ label: args.name, cells: cols.map((q) => rub(tierPrice(args.blank!, Math.max(q, args.min)))) }] : []),
+        ...args.formats.map((f) => ({ label: `+ сублимация ${subPrint[f].label}`, cells: cols.map((q) => `+${rub(printAt(f, Math.max(q, args.min)))}`) })),
       ],
     },
     ladder: (sel) => breaks.map((from) => ({ from, price: unitAt(sel, from) })),
@@ -490,13 +576,18 @@ function sublimated(args: { id: string; name: string; short: string; image?: str
       const qty = sel.qty;
       const breakdown: Quote['breakdown'] = [];
       if (args.blank) breakdown.push({ label: args.name, amount: tierPrice(args.blank, qty), per: 'шт' });
-      prints(sel).forEach((f, i) => breakdown.push({ label: `Сублимация ${subPrint[f].label}${args.places > 1 ? ` (${placeLabels[i].toLowerCase()})` : ''}`, amount: tierPrice(subPrint[f].tiers, qty), per: 'шт' }));
+      prints(sel).forEach((f, i) => breakdown.push({ label: `Сублимация ${subPrint[f].label}${args.places > 1 ? ` (${placeLabels[i].toLowerCase()})` : ''}`, amount: printAt(f, qty), per: 'шт', printIndex: i }));
       const unit = unitAt(sel, qty);
       const nb = breaks.map((from) => ({ from, price: unitAt(sel, from) })).find((t) => t.from > qty && t.price < unit);
-      return { unit, total: Math.round(unit * qty), breakdown, next: nb ? { qty: nb.from, unit: nb.price } : undefined, notes: args.notes };
+      return { unit, total: Math.round(unit * qty), breakdown, next: nb ? { qty: nb.from, unit: nb.price } : undefined, notes: args.blank ? args.notes : [...args.notes, OWN_PRINT_NOTE] };
     },
   };
 }
+
+/** a hoodie without print, any run (owner, 16.11.2026) — also quoted in the texts (faq.ts, services.ts) */
+export const HOODIE_BLANK = 2600;
+
+const tshirtColors = { min: COLOR_MIN.tshirt, noun: 'Цветные футболки' };
 
 const textile: Category = {
   id: 'textile',
@@ -507,38 +598,45 @@ const textile: Category = {
       id: 'tshirt-unisex',
       name: 'Футболка унисекс',
       short: '160–180 г/м², белая или чёрная',
-      image: '/img/showcase/tshirt.webp',
+      image: '/img/products/tshirts-640.webp',
       blank: tiers([1, 5, 20], [750, 650, 550]),
       formats: ['a6', 'a5', 'a4', 'a3'],
-      places: 4,
-      colors: true,
+      // owner, 16.11.2026: up to 5 prints (was 4)
+      places: 5,
+      colors: tshirtColors,
       own: 'футболка',
     }),
     garment({
       id: 'tshirt-kids',
       name: 'Футболка детская',
       short: '100% хлопок, размеры 98–164',
-      image: '/img/showcase/tshirt.webp',
+      image: '/img/products/tshirts-640.webp',
       blank: tiers([1, 5, 20], [750, 550, 500]),
-      formats: ['a6', 'a5', 'a4'],
-      places: 2,
-      colors: true,
+      // owner, 16.11.2026: up to 5 prints and up to А3 (was 2 prints up to А4)
+      formats: ['a6', 'a5', 'a4', 'a3'],
+      places: 5,
+      colors: tshirtColors,
     }),
     garment({
       id: 'hoodie',
       name: 'Худи',
-      short: 'уточняйте наличие',
-      image: '/img/showcase/hoodie.webp',
-      blank: tiers([1], [2000]),
-      blankFrom: true,
+      short: '80% хлопок, 320 г/м², с начёсом',
+      image: '/portfolio/scroll/constructivism-hoodie.webp',
+      // owner, 16.11.2026: 2 600 ₽ at any run (was «от 2 000 ₽, уточняйте наличие»); all 11 colours, coloured from 5 pcs
+      blank: tiers([1], [HOODIE_BLANK]),
       formats: ['a6', 'a5', 'a4', 'a3'],
-      places: 4,
+      // owner, 16.11.2026 (after the hoodie): like T-shirts — up to 5 prints, each up to А3 (was 4)
+      places: 5,
+      colors: { min: COLOR_MIN.hoodie, noun: 'Цветные худи' },
+      // owner, 16.11.2026: every clothing page has a «свой» tile — the customer's own hoodie, only the print
+      own: 'худи',
+      ownForms: { ours: 'Наше худи', own: 'Своё худи', it: 'его', onIt: 'нём' },
     }),
     garment({
       id: 'oversize',
       name: 'Футболка оверсайз',
       short: 'от 180 г/м², уточняйте наличие',
-      image: '/img/showcase/tshirt.webp',
+      image: '/img/products/tshirts-640.webp',
       blank: tiers([1], [1200]),
       blankFrom: true,
       formats: ['a6', 'a5', 'a4', 'a3'],
@@ -547,56 +645,52 @@ const textile: Category = {
     garment({
       id: 'polo',
       name: 'Поло',
-      short: 'уточняйте наличие',
-      image: '/portfolio/corporate-polo.webp',
-      blank: tiers([1], [1200]),
-      blankFrom: true,
-      formats: ['a6', 'a5', 'a4'],
+      short: 'Premium · пике, 200 г/м²',
+      image: '/img/catalog/previews/polo-front.webp',
+      blank: tiers([1, 5, 10], [1830, 1525, 1220]),
+      colors: { min: COLOR_MIN.polo, noun: 'Цветные поло' },
+      own: 'поло',
+      ownForms: { ours: 'Наше поло', own: 'Своё поло', it: 'его', onIt: 'нём' },
+      max: 49,
+      formats: ['a6', 'a5', 'a4', 'a3'],
       places: 2,
     }),
     garment({
       id: 'cap',
       name: 'Бейсболка',
       short: 'TEXTILLER, 100% хлопок, саржа, 5 панелей',
-      image: '/img/showcase/cap.webp',
+      image: '/img/products/caps-640.webp',
       // owner, 06.11.2026: 1–9 — 650, 10–29 — 550, 30–100 — 450; print priced as DTF A6; more than 100 — individually
       blank: tiers([1, 10, 30], [650, 550, 450]),
       formats: ['a6'],
       // owner, 06.11.2026: front (≈11×6 cm), side (size depends on the cap), back above the clasp; own cap — print only
-      places: 3,
+      // owner, 16.11.2026: up to 4 prints, all А6 (was 3)
+      places: 4,
       own: 'бейсболка',
       max: 100,
-      colorSet: {
-        choices: [
-          { id: 'black', label: 'Чёрный', swatch: '#111111' },
-          { id: 'white', label: 'Белый', swatch: '#ffffff' },
-          { id: 'red', label: 'Красный', swatch: '#e10f0f' },
-          { id: 'blue', label: 'Синий', swatch: '#2a5be8' },
-          { id: 'yellow', label: 'Жёлтый', swatch: '#ffee00' },
-          { id: 'green', label: 'Зелёный', swatch: '#0f8a0f' },
-          { id: 'khaki', label: 'Хаки', swatch: '#7d6a2c' },
-        ],
-        otherMin: 0,
-        what: '',
-      },
+      // owner, 16.11.2026: all 11 colours (was 7), white and black from 1 pc, coloured from 10 pcs
+      colors: { min: COLOR_MIN.cap, noun: 'Цветные бейсболки' },
     }),
     garment({
       id: 'shopper',
       name: 'Шоппер',
       short: 'хлопковая сумка',
-      image: '/img/showcase/shopper.webp',
+      image: '/portfolio/scroll/illustrated-tote.webp',
       blank: tiers([1, 5, 20], [450, 350, 250]),
+      // owner, 16.11.2026: up to 2 prints, up to А4
       formats: ['a6', 'a5', 'a4'],
       places: 2,
-      // owner, 05.11.2026: light (linen-like) and black in stock, any other colour sewn to order from 20 pcs
-      colorSet: { choices: [{ id: 'light', label: 'Светлый', hint: 'как лён' }, { id: 'black', label: 'Чёрный' }], otherMin: 20, what: 'Шопперы другого цвета шьём' },
+      colors: { min: COLOR_MIN.shopper, noun: 'Цветные шопперы' },
+      // spec 2026-11-16-shoppers-caps: the «Свой шоппер» tile — the customer's shopper, only the print
+      own: 'шоппер',
+      ownForms: { ours: 'Наш шоппер', own: 'Свой шоппер', it: 'его', onIt: 'нём' },
     }),
     // owner, 05.11.2026: light linen shopper for sublimation, from 10 pcs
     sublimated({
       id: 'shopper-sub',
       name: 'Шоппер для сублимации',
       short: 'небелёный лён, 330 г/м², от 10 шт',
-      image: '/img/showcase/shopper.webp',
+      image: '/portfolio/scroll/illustrated-tote.webp',
       blank: tiers([10, 50], [250, 230]),
       min: 10,
       places: 2,
@@ -608,7 +702,7 @@ const textile: Category = {
       id: 'tshirt-sub',
       name: 'Футболка для сублимации',
       short: '50% полиэстер / 50% хлопок, от 10 шт',
-      image: '/img/showcase/tshirt.webp',
+      image: '/img/products/tshirts-640.webp',
       blank: tiers([10], [720]),
       min: 10,
       places: 2,
@@ -639,7 +733,8 @@ const textile: Category = {
       name: 'Печать на вашем изделии',
       short: 'принесите свою вещь',
       formats: ['a6', 'a5', 'a4', 'a3'],
-      places: 3,
+      // owner, 16.11.2026: print on the customer's own item — up to 5 prints (was 3), every next −30%
+      places: 5,
     }),
   ],
 };
@@ -648,6 +743,8 @@ const textile: Category = {
 
 // Tiers: 1–4 / 5–9 / 10–49 / 50–199 / 200+ — price includes the mug and the print.
 const mugTiers = [1, 5, 10, 50, 200];
+
+export const mugBoxPrice = 50;
 
 const mugs: Category = {
   id: 'mugs',
@@ -658,20 +755,20 @@ const mugs: Category = {
       id: 'mug',
       name: 'Кружка 330 мл',
       short: 'классическая, d=82 мм — кружка и печать в цене',
-      image: '/img/showcase/mug.webp',
-      qty: { min: 1, max: 300, default: 1 },
+      image: '/img/mug-finishes/white.png',
+      qty: { min: 1, max: 300, default: 1, individualAbove: true },
       variantLabel: 'Вид кружки',
       variants: [
         { id: 'white', label: 'Белая', hint: '330 мл', tiers: tiers(mugTiers, [650, 450, 350, 315, 250]) },
-        { id: 'color', label: 'Цветная внутри или ручка', tiers: tiers(mugTiers, [750, 550, 470, 425, 340]) },
+        { id: 'color', label: 'Цветная ручка и внутри', tiers: tiers(mugTiers, [750, 550, 470, 425, 340]) },
         { id: 'chameleon', label: 'Хамелеон', hint: 'рисунок проявляется от горячего', tiers: tiers(mugTiers, [1100, 980, 890, 815, 650]) },
-        { id: 'glitter', label: 'Глиттер', hint: '4 цвета блёсток', tiers: tiers(mugTiers, [1630, 980, 890, 815, 650]) },
+        { id: 'glitter', label: 'Глиттер', hint: 'градиент с мелкими блёстками', tiers: tiers(mugTiers, [1630, 980, 890, 815, 650]) },
         { id: 'marble', label: 'Мрамор, зеркальное золото или серебро', hint: '3 цвета мрамора', tiers: tiers(mugTiers, [1945, 1170, 1070, 970, 780]) },
-        { id: 'gold', label: 'Золото, серебро, стекло', tiers: tiers(mugTiers, [1320, 790, 730, 660, 530]) },
+        { id: 'gold', label: 'Золото или серебро', tiers: tiers(mugTiers, [1320, 790, 730, 660, 530]) },
       ],
       choices: [
         {
-          // owner, 04.11.2026: 9 colours of the handle and the inside
+          // Цвета ручки и внутренней глазури.
           id: 'inner',
           label: 'Цвет ручки и внутри',
           type: 'one',
@@ -686,6 +783,7 @@ const mugs: Category = {
             { id: 'red', label: 'Красный', swatch: '#d9261c' },
             { id: 'orange', label: 'Оранжевый', swatch: '#f26a1b' },
             { id: 'yellow', label: 'Жёлтый', swatch: '#f6c21a' },
+            { id: 'burgundy', label: 'Бордовый', swatch: '#741e35' },
           ],
           default: 'red',
         },
@@ -696,10 +794,11 @@ const mugs: Category = {
           type: 'one',
           showWhen: { group: 'variant', value: 'glitter' },
           choices: [
-            { id: 'gold', label: 'Золотой', swatch: '#e2bf3c' },
-            { id: 'silver', label: 'Серебряный', swatch: '#c9ccd0' },
-            { id: 'turquoise', label: 'Бирюзовый', swatch: '#8fcbd0' },
-            { id: 'pink', label: 'Розовый', swatch: '#ea9ccb' },
+            { id: 'gold', label: 'Серебро — золото', swatch: '#e2bf3c' },
+            { id: 'silver', label: 'Серебро — бирюза', swatch: '#77b6bf' },
+            { id: 'turquoise', label: 'Розовый — бирюза', swatch: '#8fcbd0' },
+            { id: 'pink', label: 'Серебро — сиреневый', swatch: '#cc95c8' },
+            { id: 'pink-gold', label: 'Розовый — золото', swatch: '#d89c6b' },
           ],
           default: 'gold',
         },
@@ -717,7 +816,20 @@ const mugs: Category = {
           ],
           default: 'grey',
         },
+        {
+          id: 'surface',
+          label: 'Исполнение',
+          type: 'one',
+          showWhen: { group: 'variant', value: 'gold' },
+          choices: [
+            { id: 'gold', label: 'Золото', swatch: '#c3a347' },
+            { id: 'silver', label: 'Серебро', swatch: '#bfc3c8' },
+
+          ],
+          default: 'gold',
+        },
       ],
+      extras: [{ id: 'mug-box', label: 'Белая коробка для кружки', price: mugBoxPrice }],
       notes: ['Кружка для сублимации 330 мл, d=82 мм. Цена включает кружку, печать по кругу и подготовку макета.'],
     }),
     // owner, 04.11.2026
@@ -725,8 +837,8 @@ const mugs: Category = {
       id: 'mug-big',
       name: 'Кружка 425 мл',
       short: 'увеличенной ёмкости, белая, d=82 мм',
-      image: '/img/showcase/mug.webp',
-      qty: { min: 1, max: 300, default: 1 },
+      image: '/img/mug-finishes/large.png',
+      qty: { min: 1, max: 300, default: 1, individualAbove: true },
       variants: [{ id: 'white', label: 'Белая 425 мл', tiers: tiers(mugTiers, [800, 600, 500, 425, 400]) }],
       notes: ['Кружка для сублимации увеличенной ёмкости, 425 мл, d=82 мм. Цена включает кружку и печать.'],
     }),
@@ -734,17 +846,17 @@ const mugs: Category = {
       id: 'coffee-set',
       name: 'Кофейный набор',
       short: 'чашка 150 мл, блюдце и ложка, белый',
-      image: '/img/showcase/mug.webp',
-      qty: { min: 1, max: 300, default: 1 },
+      image: '/img/mug-finishes/coffee.png',
+      qty: { min: 1, max: 300, default: 1, individualAbove: true },
       variants: [{ id: 'white', label: 'Белый 150 мл', tiers: tiers(mugTiers, [1630, 980, 890, 815, 650]) }],
-      notes: ['Кофейный набор для сублимации: чашка 150 мл (d=78 мм), блюдце и ложка. Цена включает набор и печать.'],
+      notes: ['Кофейный набор для сублимации: чашка 150 мл (d=78 мм), блюдце и ложка. Печатаем только на чашке. Блюдце и ложка остаются белыми.'],
     }),
     tiered({
       id: 'beer-mug',
       name: 'Пивная кружка 600 мл',
       short: 'белая, d=82 мм',
-      image: '/img/mug/gallery-3.jpg',
-      qty: { min: 1, max: 300, default: 1 },
+      image: '/img/mug-finishes/beer.png',
+      qty: { min: 1, max: 300, default: 1, individualAbove: true },
       variants: [{ id: 'white', label: 'Белая 600 мл', tiers: tiers(mugTiers, [950, 800, 750, 690, 650]) }],
       notes: ['Пивная кружка для сублимации, 600 мл, d=82 мм. Цена включает кружку и печать.'],
     }),
@@ -756,8 +868,8 @@ const mugs: Category = {
 // pin badges: first discount from 50 pcs (owner, 05.11.2026; was 100), prices unchanged
 const badgeTiers = [25, 50, 200, 300, 400, 500];
 // roll badges (owner, 05.11.2026): from 50 pcs −30%, from 100 pcs −50% of the 10–49 price; 200+ unchanged
-const rollTiers = [10, 50, 100, 200, 300, 400, 500];
-const rollPrices = (base: number, rest: number[]) => [base, Math.round(base * 7) / 10, Math.round(base * 5) / 10, ...rest];
+const rollTiers = [2, 10, 50, 100, 200, 300, 400, 500];
+const rollPrices = (base: number, rest: number[]) => [150, base, Math.round(base * 7) / 10, Math.round(base * 5) / 10, ...rest];
 
 const badges: Category = {
   id: 'badges',
@@ -768,8 +880,8 @@ const badges: Category = {
       id: 'badge-roll',
       name: 'Значок закатной',
       short: 'круглый, на булавке',
-      image: '/img/showcase/keychains.webp',
-      qty: { min: 10, max: 1000, default: 25 },
+      image: '/img/products/badges-640.webp',
+      qty: { min: rollTiers[0], max: 1000, default: 25, individualAbove: true },
       variantLabel: 'Диаметр',
       variants: [
         { id: 'd38', label: '38 мм', tiers: tiers(rollTiers, rollPrices(85, [38, 35, 32, 30])) },
@@ -780,7 +892,7 @@ const badges: Category = {
       id: 'badge-pin',
       name: 'Значок на цанге',
       short: 'металлический, круглый',
-      qty: { min: 25, max: 1000, default: 25 },
+      qty: { min: 25, max: 1000, default: 25, individualAbove: true },
       variantLabel: 'Диаметр',
       variants: [
         { id: 'd15', label: '15 мм', tiers: tiers(badgeTiers, [120, 110, 100, 92, 85, 75]) },
@@ -792,19 +904,18 @@ const badges: Category = {
   ],
 };
 
+const acrylicKeychain = tiered({
+  id: 'keychain-acrylic', name: 'Прямоугольный акриловый брелок',
+  short: '40 × 56 мм, фото с двух сторон', image: '/img/photo-gifts/keychain.webp',
+  qty: { min: 1, max: 1000, default: 1 },
+  variants: [{ id: 'std', label: '40 × 56 мм', tiers: [{ from: 1, price: 200 }] }],
+});
+
 const keychains: Category = {
   id: 'keychains',
   name: 'Брелоки',
-  page: '/breloki',
   products: [
-    tiered({
-      id: 'keychain-acrylic',
-      name: 'Брелок акриловый',
-      short: '40×56 мм, печать с двух сторон',
-      image: '/img/showcase/keychains.webp',
-      qty: { min: 1, max: 1000, default: 1 },
-      variants: [{ id: 'std', label: '40×56 мм', tiers: tiers([1, 25, 100, 200, 300, 400, 500], [150, 130, 65, 60, 54, 49, 43]) }],
-    }),
+    acrylicKeychain,
     tiered({
       id: 'keychain-metal',
       name: 'Брелок металлический',
@@ -817,10 +928,16 @@ const keychains: Category = {
 
 const magnetTiers = [100, 200, 300, 400, 500];
 
+const photoMagnet = tiered({
+  id: 'photo-magnet', name: 'Акриловый фотомагнит', variantLabel: 'Размер магнита',
+  short: 'Фото в прозрачном акриловом корпусе', image: '/img/photo-gifts/magnets.webp',
+  qty: { min: 1, max: 100, default: 1 },
+  variants: giftFinishes(250, { square: '105 × 105 мм', panorama: '133 × 60 мм' }),
+});
+
 const magnets: Category = {
   id: 'magnets',
   name: 'Магниты',
-  page: '/magnity',
   products: [
     tiered({
       id: 'magnet-vinyl',
@@ -848,7 +965,7 @@ const magnets: Category = {
         { id: 'r8055', label: '80×55 мм', tiers: tiers(magnetTiers, [130, 100, 90, 80, 75]) },
       ],
     }),
-    fixed('photo-magnet', 'Фотомагнит акриловый, 1 шт', 250, { short: 'подарок с вашим фото' }),
+    photoMagnet,
   ],
 };
 
@@ -932,7 +1049,7 @@ const vinylSticker: Product = {
   id: 'vinyl-sticker',
   name: 'Виниловые стикеры с контурной резкой',
   short: `глянец или мат, от ${VINYL_MIN} шт`,
-  image: '/img/showcase/stickers-3d.webp',
+  image: '/img/products/stickers-640.webp',
   qty: { min: VINYL_MIN, max: 10000, default: 140 },
   options: [vinylFilm],
   dims: [
@@ -979,7 +1096,7 @@ const stickers: Category = {
       id: 'sticker-3d',
       name: '3D-стикеры с эпоксидной смолой',
       short: `объёмные наклейки, от ${STICKER_MIN} шт`,
-      image: '/img/showcase/stickers-3d.webp',
+      image: '/img/products/stickers-640.webp',
       qty: { min: STICKER_MIN, max: STICKER_MAX, default: 50, individualAbove: true },
       options: [cutGroup],
       dims: [
@@ -1019,7 +1136,7 @@ const stickers: Category = {
       id: 'sticker-pack',
       name: 'Стикерпак из 3D-стикеров',
       short: 'набор из нескольких разных стикеров',
-      image: '/img/showcase/stickers-3d.webp',
+      image: '/img/products/stickers-640.webp',
       qty: { min: PACK_MIN, max: PACK_MAX, default: PACK_MIN, individualAbove: true },
       options: [
         {
@@ -1030,6 +1147,13 @@ const stickers: Category = {
           default: '6',
         },
         cutGroup,
+        {
+          id: 'layout',
+          label: 'Компоновка',
+          type: 'many',
+          choices: [{ id: 'custom', label: 'Разные размеры или сложная раскладка' }],
+          default: [],
+        },
       ],
       dims: [
         { id: 'w', label: 'Ширина стикера', unit: 'см', min: 1, max: 20, default: 4 },
@@ -1069,7 +1193,8 @@ const stickers: Category = {
             'Стикеры разного размера или сложная раскладка — посчитаем индивидуально.',
             ...(isSmall(sel) ? [smallNote] : []),
           ],
-          error: sel.qty < packsMin ? `Минимальный заказ — ${packsMin} наборов.` : undefined,
+          error: many(sel, 'layout').includes('custom') ? 'Стикеры разного размера или сложная раскладка — индивидуальный расчёт.' :
+            sel.qty < packsMin ? `Минимальный заказ — ${packsMin} наборов.` : undefined,
         };
       },
     },
@@ -1077,7 +1202,7 @@ const stickers: Category = {
       id: 'sticker-set',
       name: 'Набор 3D-стикеров 3×3 см',
       short: 'по вашим фото или картинкам, от 3 шт',
-      image: '/img/showcase/stickers-3d.webp',
+      image: '/img/products/stickers-640.webp',
       qty: { min: 3, max: 30, default: 3, moreIn: { product: 'sticker-3d', label: 'как 3D-стикеры', dims: { w: 3, h: 3 } } },
       variants: [{ id: 'std', label: '3×3 см', tiers: tiers([3, 5, 10], [200, 150, 100]) }],
       notes: ['Стикеры 3×3 см по вашим фото или картинкам. От 30 шт выгоднее считать как 3D-стикеры из эпоксидной смолы — по цене за см².'],
@@ -1087,7 +1212,7 @@ const stickers: Category = {
       id: 'vinyl-pack',
       name: 'Стикерпак на виниловой плёнке',
       short: `А6 или А5, контурная резка, от ${VINYL_PACK_MIN} шт`,
-      image: '/img/showcase/stickers-3d.webp',
+      image: '/img/products/stickers-640.webp',
       qty: { min: VINYL_PACK_MIN, max: 200, default: VINYL_PACK_MIN, individualAbove: true },
       variantLabel: 'Формат листа',
       variants: [
@@ -1102,126 +1227,174 @@ const stickers: Category = {
 
 // ---------------------------------------------------------------- print: cards, flyers, notebooks, office
 
+// Fixed print runs and unit rates from https://rpk-runa.ru/polygraphy (30.11.2026).
+// Each listed service is rounded to whole rubles before multiplying by the ordered quantity.
+interface PrintRow {
+  label: string;
+  choices: Record<string, string>;
+  rates: Tier[];
+  orderMin?: number;
+}
+
+const printRates = (runs: number[], source: number[]) => tiers(runs, source.map(Math.round));
+
+const fixedPrintQty = ({ rates, orderMin = 1 }: PrintRow): QtyConfig => {
+  const presets = rates.map(rate => rate.from);
+  return { min: presets[0], default: presets[0], max: presets[presets.length - 1], presets, individualAbove: true, individualOther: true, orderMin };
+};
+
+function fixedPrintProduct(
+  info: Pick<Product, 'id' | 'name' | 'short' | 'image'>,
+  options: OptionGroup[], rows: PrintRow[], notes: string[], legacyError?: (sel: Selection) => string | undefined,
+): Product {
+  const defaults = Object.fromEntries(options.map(group => [group.id, group.default]));
+  const rowOf = (values: Selection['options']) => rows.find(row => Object.entries(row.choices).every(([group, choice]) => {
+    const value = values[group] ?? defaults[group];
+    return value === choice;
+  }));
+  const qty = fixedPrintQty(rowOf({})!);
+  const columns = [...new Set(rows.flatMap(row => row.rates.map(rate => rate.from)))].sort((a, b) => a - b);
+  return {
+    ...info, options, qty,
+    qtyFor: sel => {
+      const row = rowOf(sel.options);
+      return row ? fixedPrintQty(row) : qty;
+    },
+    fromPrice: Math.min(...rows.map(row => minPrice(row.rates))),
+    table: {
+      columns: columns.map(count => `${count} шт`),
+      rows: rows.map(row => ({
+        label: row.label,
+        cells: columns.map(count => {
+          const rate = row.rates.find(item => item.from === count);
+          return rate ? rub(rate.price) : '—';
+        }),
+      })),
+      note: notes.join(' '),
+    },
+    ladder: sel => legacyError?.(sel) ? [] : rowOf(sel.options)?.rates ?? [],
+    quote: sel => {
+      const row = rowOf(sel.options);
+      const rate = row?.rates.find(item => item.from === sel.qty);
+      const min = row?.orderMin ?? 1;
+      const error = legacyError?.(sel) ?? (sel.qty < min ? `Минимальный тираж — ${min} шт.` : undefined);
+      if (error || !row || !rate) {
+        return { unit: 0, total: 0, breakdown: [], notes, error: error ?? 'Для этого тиража или варианта нужен индивидуальный расчёт.' };
+      }
+      const next = nextTier(row.rates, sel.qty);
+      return {
+        unit: rate.price, total: rate.price * sel.qty,
+        breakdown: [{ label: row.label, amount: rate.price, per: 'шт' }], notes,
+        next: next && { qty: next.from, unit: next.price },
+      };
+    },
+  };
+}
+
+export const NOTEBOOK_SHEETS = 30;
+export function notebookStockError(options: Selection['options']) {
+  if (options.sheets === '40') return 'Блокнот на 40 листов рассчитываем индивидуально.';
+  if (options.cover !== undefined || (options.sheets !== undefined && options.sheets !== String(NOTEBOOK_SHEETS))) {
+    return 'Блокнот из прежнего прайса рассчитываем индивидуально.';
+  }
+}
+const notebookRuns = [20, 50, 100, 200, 300];
+const notebookPrint = fixedPrintProduct(
+  { id: 'notebook', name: 'Блокнот с вашей обложкой', short: `${NOTEBOOK_SHEETS} листов на металлической пружине`, image: '/portfolio/scroll/full-works-notebooks.webp' },
+  [{ id: 'variant', label: 'Формат', type: 'one', default: 'a5', choices: [{ id: 'a5', label: 'А5', hint: '148 × 210 мм' }, { id: 'a6', label: 'А6', hint: '105 × 148 мм' }] }],
+  [
+    { label: 'А5, цветная обложка', choices: { variant: 'a5' }, rates: printRates(notebookRuns, [150, 110, 100, 95, 80]) },
+    { label: 'А6, цветная обложка', choices: { variant: 'a6' }, rates: printRates(notebookRuns, [85, 75, 70, 65, 60]) },
+  ],
+  [`Внутри ${NOTEBOOK_SHEETS} листов бумаги 80 г/м². В цену входит печать спереди. Печать сзади на подложке 240 г/м², печать на внутренних листах и другие тиражи рассчитываем индивидуально.`],
+  sel => notebookStockError(sel.options),
+);
+
+const cardRuns = [48, 96, 192, 288];
 const cards: Category = {
   id: 'cards',
   name: 'Визитки',
   page: '/vizitki',
   products: [
-    tiered({
-      id: 'business-cards',
-      name: 'Визитки 90×50 мм',
-      short: 'цифровая печать, бумага 300 г, глянец или мат',
-      image: '/img/showcase/business-cards.webp',
-      // Owner, 01.11.2026: fixed runs 96 / 200 / 300, from 500 any quantity
-      qty: { min: 96, max: 20000, default: 96, presets: [96, 200, 300], freeFrom: 500 },
-      variantLabel: 'Печать',
-      variants: [
-        { id: 's1', label: 'Односторонняя', hint: '4+0', tiers: tiers([96, 200, 300, 500, 1000, 6000], [6.2, 4.9, 4, 3.5, 3.2, 2.4]) },
-        { id: 's2', label: 'Двусторонняя', hint: '4+4', tiers: tiers([96, 200, 300, 500, 1000, 6000], [9.6, 7.1, 5.9, 5, 4.7, 3.2]) },
+    fixedPrintProduct(
+      { id: 'business-cards', name: 'Визитки 90×50 мм', short: 'Цветная печать на матовой бумаге 300 г/м²', image: '/img/products/business-cards-640.webp' },
+      [{ id: 'variant', label: 'Печать', type: 'one', default: 's1', choices: [
+        { id: 's1', label: 'Односторонняя', hint: '4+0' }, { id: 's2', label: 'Двусторонняя', hint: '4+4' },
+      ] }],
+      [
+        { label: 'Односторонняя печать', choices: { variant: 's1' }, rates: printRates(cardRuns, [7.50, 6.50, 5.90, 5.20]) },
+        { label: 'Двусторонняя печать', choices: { variant: 's2' }, rates: printRates(cardRuns, [12.60, 10.50, 9.45, 8.40]) },
       ],
-      choices: [
-        {
-          id: 'paper',
-          label: 'Бумага 300 г',
-          type: 'one',
-          choices: [
-            { id: 'gloss', label: 'Глянцевая' },
-            { id: 'matte', label: 'Матовая' },
-          ],
-          default: 'gloss',
-        },
-      ],
-      notes: ['До 500 шт визитки печатаются тиражами 96, 200 или 300 шт, от 500 шт — любое количество. Срок — от 1 дня. Глянцевая и матовая бумага — по одной цене.'],
-    }),
+      ['Цена за визитку 90×50 мм на матовой бумаге 300 г/м². Другие тиражи рассчитываем индивидуально.'],
+      sel => (sel.options.paper !== undefined && sel.options.paper !== 'matte') || sel.options.foil !== undefined
+        ? 'Сохранённая конфигурация визиток отличается от текущего предложения.' : undefined,
+    ),
   ],
 };
 
 type FlyerRow = { s: number[]; d: number[] };
-const flyerPrices: Record<string, { label: string; hint: string; thin: FlyerRow; thick: FlyerRow }> = {
-  a3: { label: 'А3', hint: '297×420 мм', thin: { s: [65, 56, 45], d: [110, 97, 86] }, thick: { s: [120, 108, 96], d: [195, 175, 155] } },
-  a4: { label: 'А4', hint: '210×297 мм', thin: { s: [40, 34, 30], d: [60, 54, 48] }, thick: { s: [80, 70, 62], d: [125, 113, 100] } },
-  a5: { label: 'А5', hint: '148×210 мм', thin: { s: [25, 20, 18], d: [35, 30, 27] }, thick: { s: [40, 35, 31], d: [65, 56, 50] } },
-  euro: { label: 'Еврофлаер', hint: '1/3 А4', thin: { s: [15, 14, 13], d: [25, 20, 18] }, thick: { s: [25, 23, 21], d: [45, 38, 34] } },
-  a6: { label: 'А6', hint: '105×148 мм', thin: { s: [25, 20, 18], d: [25, 20, 18] }, thick: { s: [20, 18, 16], d: [30, 29, 25] } },
+const a5Paper = {
+  thin: { s: [27, 24.75, 22.50, 20.25, 18], d: [40.50, 37.15, 33.75, 30.40, 27] },
+  thick: { s: [47, 43, 39, 35, 31], d: [75, 69, 63, 56, 50] },
 };
-const flyerTierFrom = [50, 100, 200];
+const flyerPrices = {
+  a3: { label: 'А3', hint: '297 × 420 мм', first: 1, thin: { s: [75, 68.75, 62.50, 56.25, 45], d: [129, 118.25, 107.50, 96.75, 86] }, thick: { s: [150, 132, 120, 108, 96], d: [235, 215, 195, 175, 155] } },
+  a4: { label: 'А4', hint: '210 × 297 мм', first: 2, thin: { s: [45, 41.30, 37.50, 33.80, 30], d: [72, 66, 60, 54, 48] }, thick: { s: [95, 85, 78, 70, 62], d: [150, 138, 125, 113, 100] } },
+  a5: { label: 'А5', hint: '148 × 210 мм', first: 4, ...a5Paper },
+  euro: { label: 'Еврофлаер', hint: '99 × 210 мм', first: 6, thin: { s: [18.90, 17.30, 15.75, 14.20, 12.60], d: [27, 24.75, 22.50, 20.25, 18] }, thick: { s: [31, 29, 26, 23, 21], d: [51, 47, 43, 38, 34] } },
+  a6: { label: 'А6', hint: '105 × 148 мм', first: 8, ...a5Paper },
+} satisfies Record<string, { label: string; hint: string; first: number; thin: FlyerRow; thick: FlyerRow }>;
 
-const flyerTiers = (sel: Selection): Tier[] => {
-  const f = flyerPrices[one(sel, 'format', 'a4')] ?? flyerPrices.a4;
-  const paper = one(sel, 'paper', 'thin') === 'thick' ? f.thick : f.thin;
-  return tiers(flyerTierFrom, one(sel, 'sides', 's') === 'd' ? paper.d : paper.s);
+const printSides: OptionGroup = {
+  id: 'sides', label: 'Печать', type: 'one', default: 's',
+  choices: [{ id: 's', label: 'Односторонняя' }, { id: 'd', label: 'Двусторонняя' }],
 };
+
+const flyerRows: PrintRow[] = [];
+export const flyerDensity = (format: string, paper: string, sides: string): string => {
+  if (paper === 'thin') return '80 г/м²';
+  return format === 'a5' && sides === 'd' ? '115–200 г/м²' : '115–300 г/м²';
+};
+for (const [format, sheet] of Object.entries(flyerPrices)) {
+  for (const paper of ['thin', 'thick'] as const) {
+    for (const sides of ['s', 'd'] as const) {
+      // А6 costs half the published whole-ruble А5 rate. For А4 the two-sheet rate also applies to one sheet.
+      const rates = printRates([sheet.first, 20, 50, 100, 200], sheet[paper][sides]);
+      if (format === 'a6') {
+        for (const rate of rates) rate.price = Math.round(rate.price / 2);
+      }
+      if (format === 'a4') rates.unshift({ from: 1, price: rates[0].price });
+      flyerRows.push({
+        label: `${sheet.label}, ${flyerDensity(format, paper, sides)}, ${sides === 's' ? '1 сторона' : '2 стороны'}`,
+        choices: { format, paper, sides },
+        rates, orderMin: rates[0].from,
+      });
+    }
+  }
+}
+
+const digitalPrint = fixedPrintProduct(
+  { id: 'flyers', name: 'Листовки и флаеры', short: 'Цветная цифровая печать на одной или двух сторонах', image: '/img/print/baltic-flyers.webp' },
+  [
+    { id: 'format', label: 'Формат', type: 'one', default: 'a4', choices: Object.entries(flyerPrices).map(([id, { label, hint }]) => ({ id, label, hint })) },
+    { id: 'paper', label: 'Бумага', type: 'one', default: 'thin', choices: [
+      { id: 'thin', label: '80 г/м²' }, { id: 'thick', label: 'Плотная', hint: '115–300 г/м², при двусторонней печати А5 — 115–200 г/м²' },
+    ] },
+    printSides,
+  ],
+  flyerRows,
+  ['Цены указаны за лист выбранного формата. Другие тиражи рассчитываем индивидуально.'],
+  sel => sel.options.stock === 'legacy-115-300'
+    ? 'Двустороннюю печать А5 на ранее выбранной бумаге 115–300 г/м² рассчитываем индивидуально.' : undefined,
+);
 
 const flyers: Category = {
   id: 'flyers',
   name: 'Листовки и полиграфия',
   page: '/poligrafiya',
   products: [
-    {
-      id: 'flyers',
-      name: 'Листовки и флаеры',
-      short: 'цифровая печать от 50 шт',
-      image: '/img/showcase/stationery.webp',
-      qty: { min: 50, max: 2000, default: 100 },
-      options: [
-        { id: 'format', label: 'Формат', type: 'one', choices: Object.entries(flyerPrices).map(([id, f]) => ({ id, label: f.label, hint: f.hint })), default: 'a4' },
-        {
-          id: 'paper',
-          label: 'Бумага',
-          type: 'one',
-          choices: [
-            { id: 'thin', label: 'Офсетная 80 г', hint: 'тонкая' },
-            { id: 'thick', label: 'Плотная 115–300 г', hint: 'мелованная' },
-          ],
-          default: 'thin',
-        },
-        {
-          id: 'sides',
-          label: 'Печать',
-          type: 'one',
-          choices: [
-            { id: 's', label: 'Односторонняя' },
-            { id: 'd', label: 'Двусторонняя' },
-          ],
-          default: 's',
-        },
-      ],
-      fromPrice: 13,
-      table: {
-        columns: rangeLabels(flyerTierFrom),
-        rows: Object.values(flyerPrices).flatMap((f) => [
-          { label: `${f.label}, 80 г, 1 сторона`, cells: f.thin.s.map(rub) },
-          { label: `${f.label}, 80 г, 2 стороны`, cells: f.thin.d.map(rub) },
-          { label: `${f.label}, 115–300 г, 1 сторона`, cells: f.thick.s.map(rub) },
-          { label: `${f.label}, 115–300 г, 2 стороны`, cells: f.thick.d.map(rub) },
-        ]),
-      },
-      ladder: flyerTiers,
-      quote: (sel) => {
-        const t = flyerTiers(sel);
-        const unit = tierPrice(t, sel.qty);
-        const nt = nextTier(t, sel.qty);
-        return {
-          unit,
-          total: Math.round(unit * sel.qty),
-          breakdown: [{ label: `Листовка ${flyerPrices[one(sel, 'format', 'a4')]?.label ?? 'А4'}`, amount: unit, per: 'шт' }],
-          next: nt ? { qty: nt.from, unit: nt.price } : undefined,
-          notes: [],
-        };
-      },
-    },
-    tiered({
-      id: 'notebook',
-      name: 'Блокнот с вашей обложкой',
-      short: '40 листов',
-      image: '/img/showcase/stationery.webp',
-      qty: { min: 20, max: 1000, default: 20 },
-      variantLabel: 'Формат',
-      variants: [
-        { id: 'a5', label: 'А5', tiers: tiers([20, 50, 100, 200, 300], [150, 110, 100, 95, 80]) },
-        { id: 'a6', label: 'А6', tiers: tiers([20, 50, 100, 200, 300], [85, 75, 70, 65, 60]) },
-      ],
-    }),
+    digitalPrint,
+    notebookPrint,
     tiered({
       id: 'office',
       name: 'Печать документов',
@@ -1246,15 +1419,14 @@ const calendars: Category = {
   page: '/kalendari',
   products: [
     (() => {
-      // Supplier price list 2026–2027 (owner, 03.11.2026) +20%, whole rubles. Price per calendar by print run.
-      const up = (xs: number[]) => xs.map((x) => Math.round(x * 1.2));
+      // Розничные цены за один календарь по тиражам.
       const runs = [10, 50, 100, 200, 300, 500, 1000];
       const models: { id: string; label: string; hint: string; prices: number[] }[] = [
-        { id: 'midi3', label: 'МИДИ, 3 рекламных поля', hint: '325 мм, 3 блока', prices: up([560, 530, 490, 420, 390, 370, 350]) },
-        { id: 'midi1', label: 'МИДИ, 1 рекламное поле', hint: '325 мм, 3 блока', prices: up([460, 420, 390, 360, 340, 320, 290]) },
-        { id: 'mini3', label: 'МИНИ, 3 рекламных поля', hint: '297 мм, 3 блока', prices: up([410, 380, 370, 360, 350, 340, 330]) },
-        { id: 'mini1', label: 'МИНИ, 1 рекламное поле', hint: '297 мм, 3 блока', prices: up([340, 320, 310, 300, 290, 280, 270]) },
-        { id: 'trio', label: '«3 в 1», 1 рекламное поле', hint: '335 мм, один большой блок', prices: up([350, 320, 310, 300]) },
+        { id: 'midi3', label: 'МИДИ, 3 рекламных поля', hint: '325 мм, 3 блока', prices: [740, 700, 645, 555, 515, 490, 460] },
+        { id: 'midi1', label: 'МИДИ, 1 рекламное поле', hint: '325 мм, 3 блока', prices: [605, 555, 515, 475, 450, 420, 385] },
+        { id: 'mini3', label: 'МИНИ, 3 рекламных поля', hint: '297 мм, 3 блока', prices: [540, 500, 490, 475, 460, 450, 435] },
+        { id: 'mini1', label: 'МИНИ, 1 рекламное поле', hint: '297 мм, 3 блока', prices: [450, 420, 410, 395, 385, 370, 355] },
+        { id: 'trio', label: '«3 в 1», 1 рекламное поле', hint: '335 мм, один большой блок', prices: [460, 420, 410, 395] },
       ];
       const STRIP = { none: 0, silver: 110, gold: 130 }; // owner, 04.11.2026
       const FOLD = 40; // owner, 04.11.2026
@@ -1269,7 +1441,7 @@ const calendars: Category = {
         id: 'cal-quarterly',
         name: 'Квартальный календарь',
         short: 'МИДИ, МИНИ и «3 в 1», от 10 шт',
-        image: '/img/showcase/stationery.webp',
+        image: '/img/products/calendar-640.webp',
         qty: { min: 10, max: 5000, default: 50 },
         options: [
           { id: 'model', label: 'Модель', type: 'one', choices: models.map((m) => ({ id: m.id, label: m.label, hint: m.hint })), default: 'midi3' },
@@ -1293,6 +1465,7 @@ const calendars: Category = {
           },
         ],
         fromPrice: Math.min(...models.map((m) => Math.min(...m.prices))),
+        qtyFor: (sel) => model(sel).id === 'trio' ? { ...p.qty, max: 200, individualAbove: true } : p.qty,
         table: {
           columns: runs.map((r) => `от ${r} шт`),
           rows: [
@@ -1321,6 +1494,7 @@ const calendars: Category = {
             breakdown,
             next: nt ? { qty: nt.from, unit: unit - base + nt.price } : undefined,
             notes,
+            error: m.id === 'trio' && sel.qty > 200 ? '«3 в 1» больше 200 шт — индивидуальный расчёт.' : undefined,
           };
         },
       };
@@ -1333,9 +1507,9 @@ const calendars: Category = {
       qty: { min: 1, max: 1000, default: 10 },
       variantLabel: 'Вид',
       variants: [
-        { id: 'poster', label: 'Плакат А3', hint: '1 лист', tiers: tiers([1, 21, 51, 101], [180, 175, 170, 165]) },
-        { id: 'flip-a4', label: 'Перекидной А4', hint: '13 листов', tiers: tiers([1, 21, 51, 101], [695, 540, 480, 420]) },
-        { id: 'flip-a3', label: 'Перекидной А3', hint: '13 листов', tiers: tiers([1, 21, 51, 101], [1390, 1080, 960, 840]) },
+        { id: 'poster', label: 'Плакат А3', hint: '1 лист', tiers: tiers([1, 21, 51, 101], [200, 195, 185, 180]) },
+        { id: 'flip-a4', label: 'Перекидной А4', hint: '13 листов', tiers: tiers([1, 21, 51, 101], [765, 595, 530, 460]) },
+        { id: 'flip-a3', label: 'Перекидной А3', hint: '13 листов', tiers: tiers([1, 21, 51, 101], [1530, 1190, 1055, 925]) },
       ],
     }),
     tiered({
@@ -1345,18 +1519,18 @@ const calendars: Category = {
       qty: { min: 1, max: 1000, default: 20 },
       variantLabel: 'Вид',
       variants: [
-        { id: 'plain', label: 'Обычный домик', tiers: tiers([1, 50, 100], [60, 55, 45]) },
-        { id: 'tearoff', label: 'С отрывными месяцами', tiers: tiers([1, 50, 100], [270, 265, 240]) },
+        { id: 'plain', label: 'Обычный домик', tiers: tiers([1, 50, 100], [80, 70, 60]) },
+        { id: 'tearoff', label: 'С отрывными месяцами', tiers: tiers([1, 50, 100], [350, 345, 310]) },
       ],
     }),
     (() => {
-      const packs: Tier[] = tiers([100, 200, 300, 500, 1000, 10000], [625, 1170, 1795, 2185, 4055, 17160]);
+      const packs: Tier[] = tiers([100, 200, 300, 500, 1000, 10000], [815, 1520, 2335, 2840, 5270, 22310]);
       const p: Product = {
         id: 'cal-pocket',
         name: 'Карманные календари',
-        short: 'цена за весь тираж',
+        short: 'Двусторонняя печать, цена за весь тираж',
         qty: { min: 100, max: 10000, default: 100, presets: packs.map((t) => t.from) },
-        fromPrice: 1.72,
+        fromPrice: Math.min(...packs.map(pack => round(pack.price / pack.from))),
         table: { columns: ['Цена за тираж'], rows: packs.map((t) => ({ label: `${t.from.toLocaleString('ru-RU')} шт`, cells: [rub(t.price)] })) },
         quote: (sel) => {
           const pack = packs.find((t) => t.from >= sel.qty) ?? packs[packs.length - 1];
@@ -1380,8 +1554,7 @@ const wideMaterials: Record<string, { label: string; perM2: number; from?: boole
   'film-cut': { label: 'Плёнка с печатью и контурной резкой', perM2: 1350 },
   'film-mount': { label: 'Плёнка с резкой на монтажной плёнке', perM2: 2300 },
   banner: { label: 'Баннер', perM2: 1300 },
-  onevision: { label: 'OneVision (перфорированная плёнка)', perM2: 1450 },
-  pvc: { label: 'Плёнка на ПВХ 3–10 мм', perM2: 4800, from: true },
+  pvc: { label: 'Таблички из ПВХ 3–10 мм', perM2: 4800, from: true },
 };
 
 const wide: Category = {
@@ -1391,9 +1564,8 @@ const wide: Category = {
   products: [
     {
       id: 'wide-print',
-      name: 'Наклейки, баннеры, плёнка',
-      short: 'цена за м²',
-      image: '/img/showcase/stickers-3d.webp',
+      name: 'Широкоформатная печать',
+      short: 'Выберите материал и укажите ширину и высоту одного изделия в сантиметрах.',
       qty: { min: 1, max: 100, default: 1 },
       options: [
         { id: 'material', label: 'Материал', type: 'one', choices: Object.entries(wideMaterials).map(([id, m]) => ({ id, label: m.label, hint: `${m.from ? 'от ' : ''}${m.perM2.toLocaleString('ru-RU')} ₽/м²` })), default: 'film' },
@@ -1402,7 +1574,7 @@ const wide: Category = {
         { id: 'w', label: 'Ширина', unit: 'см', min: 10, max: 500, default: 100 },
         { id: 'h', label: 'Высота', unit: 'см', min: 10, max: 500, default: 100 },
       ],
-      fromPrice: 1050,
+      fromPrice: wideMaterials.film.perM2,
       fromUnit: 'м²',
       table: { columns: ['Цена за м²'], rows: Object.values(wideMaterials).map((m) => ({ label: m.label, cells: [`${m.from ? 'от ' : ''}${rub(m.perM2)}`] })) },
       quote: (sel) => {
@@ -1414,30 +1586,78 @@ const wide: Category = {
           total: unit * sel.qty,
           from: m.from,
           breakdown: [{ label: `${m.label}, ${String(area).replace('.', ',')} м²`, amount: unit, per: 'шт' }],
-          notes: [`${m.perM2.toLocaleString('ru-RU')} ₽ за м². Монтаж и сложная резка — по договорённости.`],
+          notes: [`${m.from ? 'от ' : ''}${m.perM2.toLocaleString('ru-RU')} ₽ за м². Монтаж и сложная резка — по договорённости.`],
         };
       },
     },
   ],
 };
 
-// ---------------------------------------------------------------- photo gifts (fixed)
+// ---------------------------------------------------------------- photo gifts
+
+export const photoGiftPrices = { paperBall: 550, metalBall: 800 } as const;
+
+const giftQty: QtyConfig = { min: 1, max: 100, default: 1 };
+const puzzleDetails = { short: 'Пазл с сублимационной печатью' };
+
+function giftFinishes(price: number, labels: Record<string, string>) {
+  return Object.entries(labels).map(([id, label]) => ({ id, label, tiers: [{ from: 1, price }] }));
+}
+
+// Розничный прайс заготовок Зенона, Калининград, 09.12.2026.
+const stoneBlanks = [
+  { id: 'square-200x200', label: 'Квадрат, 20 × 20 см', cost: 484 },
+  { id: 'semicircle-200x200', label: 'Полукруг, 20 × 20 см', cost: 431 },
+  { id: 'rect-200x300', label: 'Прямоугольник, 20 × 30 см', cost: 735 },
+];
 
 const gifts: Category = {
   id: 'gifts',
   name: 'Фотоподарки',
   page: '/fotopodarki',
   products: [
-    fixed('puzzle-a3', 'Пазл А3', 950),
-    fixed('puzzle-a4', 'Пазл А4', 850),
-    fixed('puzzle-a5', 'Пазл А5', 650),
-    fixed('puzzle-heart', 'Пазл «Сердце»', 850),
-    fixed('pillow', 'Подушка с фото', 1450, { image: '/img/showcase/pillow.webp' }),
-    fixed('mousepad', 'Коврик для мыши', 800),
-    fixed('pennant', 'Вымпел', 1100),
-    fixed('ball', 'Ёлочный шар 70 мм', 450),
-    fixed('medal', 'Медаль', 400),
-    fixed('car-sticker', 'Наклейка на авто', 700, { from: true }),
+    fixed('puzzle-a3', 'Пазл А3', 1140, puzzleDetails),
+    fixed('puzzle-a4', 'Пазл А4', 1020, puzzleDetails),
+    fixed('puzzle-a5', 'Пазл А5', 780, puzzleDetails),
+    fixed('puzzle-heart', 'Пазл «Сердце»', 1020, puzzleDetails),
+    tiered({
+      id: 'pillow', name: 'Подушка с фото', image: '/img/photo-gifts/cushion.webp',
+      short: '40 × 40 см, габардиновая наволочка на молнии, наполнитель — синтепон. Сублимационная печать.',
+      qty: giftQty,
+      variants: [{ id: 'front', label: 'Печать с одной стороны', tiers: [{ from: 1, price: 1450 }] }],
+      extras: [{ id: 'second-side', label: 'Печать со второй стороны', price: 500 }],
+    }),
+    fixed('mousepad', 'Коврик для мыши', 900, { short: '20 × 24 см, сублимационная печать' }),
+    tiered({
+      id: 'pennant', name: 'Вымпел', short: 'Сублимационная печать', qty: giftQty,
+      variantLabel: 'Цвет шнура',
+      variants: giftFinishes(1100, { gold: 'Золотой', tricolor: 'Триколор', blue: 'Синий' }),
+    }),
+    fixed('ball', 'Ёлочный шар Ø70 мм', photoGiftPrices.paperBall, {
+      short: 'Прозрачный пластиковый шар с двусторонней полиграфической вставкой',
+    }),
+    tiered({
+      id: 'ball-metal', name: 'Ёлочный шар Ø80 мм', qty: giftQty,
+      short: 'Пластиковый шар с алюминиевой вставкой Ø50 мм для сублимационной печати',
+      variantLabel: 'Цвет шара',
+      variants: giftFinishes(photoGiftPrices.metalBall, {
+        red: 'Красный', blue: 'Голубой', green: 'Зелёный', gold: 'Золотой', silver: 'Серебряный',
+        'tinsel-gold': 'Прозрачный с золотой мишурой', 'tinsel-silver': 'Прозрачный с серебряной мишурой',
+      }),
+    }),
+    tiered({
+      id: 'stone', name: 'Фотокамень', short: 'Сублимационная печать на камне', qty: giftQty,
+      variantLabel: 'Форма и размер',
+      variants: stoneBlanks.map(({ id, label, cost }) => ({
+        id, label, tiers: [{ from: 1, price: Math.round(cost * 4 / 10) * 10 }],
+      })),
+    }),
+    fixed('mirror', 'Зеркальце с фото', 850),
+    photoMagnet,
+    acrylicKeychain,
+    fixed('printed-socks', 'Пара носков с принтом', 600, {
+      short: 'Фото или логотип на верхней части носков', image: '/img/photo-gifts/socks.webp',
+    }),
   ],
 };
 
@@ -1482,7 +1702,10 @@ export const categories: Category[] = [textile, transfers, mugs, badges, keychai
 export const findCategory = (id: string) => categories.find((c) => c.id === id);
 export const findProduct = (categoryId: string, productId?: string) => {
   const c = findCategory(categoryId);
-  return c?.products.find((p) => p.id === productId) ?? c?.products[0];
+  const match = c?.products.find((p) => p.id === productId);
+  // A retired flyer or gift must not be quoted as the first product of its category.
+  if ((categoryId === 'flyers' || categoryId === 'gifts') && productId) return match;
+  return match ?? c?.products[0];
 };
 
 /** Lowest "от" price of a category, for cards and JSON-LD. */
@@ -1498,8 +1721,26 @@ export const categoryFrom = (id: string): { price: number; unit: string } => {
 export const defaultSelection = (p: Product): Selection => {
   const options: Selection['options'] = {};
   for (const g of p.options ?? []) options[g.id] = g.default ?? (g.type === 'many' ? [] : g.choices[0].id);
+  // Persist the fixed stock so old orders with unspecified paper remain distinguishable.
+  if (p.id === 'business-cards') options.paper = 'matte';
   const dims: Selection['dims'] = {};
   for (const d of p.dims ?? []) dims[d.id] = d.default;
   return { options, dims, qty: p.qty.default };
 };
 
+
+/**
+ * The colours of a product (its `color` group) with the smallest run of each, taken from the pricing rules (minQty),
+ * not from the chip hints.
+ * Empty for an unknown product or one without colours.
+ */
+export function colorChoices(categoryId: string, productId: string): (Choice & { min: number })[] {
+  const p = findCategory(categoryId)?.products.find((x) => x.id === productId);
+  const g = p?.options?.find((x) => x.id === 'color');
+  if (!p || !g) return [];
+  return g.choices.map((c) => {
+    const s = defaultSelection(p);
+    s.options.color = c.id;
+    return { ...c, min: Math.max(p.qty.min, p.minQty?.(s) ?? 1) };
+  });
+}

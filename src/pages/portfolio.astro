@@ -1,206 +1,102 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import InkHero from '@/components/ink/InkHero.astro';
-import Icon from '@/components/Icon.astro';
-import CtaBand from '@/components/CtaBand.astro';
-import { portfolio } from '@/data/portfolio';
+import ConceptHeader from '@/components/home-concept/ConceptHeader.astro';
+import MerchFooter from '@/components/home-concept/MerchFooter.astro';
+import { portfolio, portfolioCalculator, portfolioCalculators, portfolioWorkId } from '@/data/portfolio';
+import dimensions from '@/data/portfolio-images.json';
+import { portfolioSrcset } from '@/lib/portfolio-srcset';
+import { site } from '@/data/site';
 import { breadcrumbs } from '@/lib/schema';
+import '@/styles/merch-home.css';
+import '@/styles/gallery-controls.css';
+import '@/styles/portfolio.css';
 
-const crumbs = [
-  { name: 'Главная', href: '/' },
-  { name: 'Работы', href: '/portfolio' },
-];
-const tagNames: Record<string, string> = {
-  futbolki: 'Футболки',
-  hudi: 'Худи',
-  shoppery: 'Шопперы',
-  kepki: 'Бейсболки',
-  kruzhki: 'Кружки',
-  znachki: 'Значки',
-  breloki: 'Брелоки',
-  magnity: 'Магниты',
-  nakleyki: 'Наклейки',
-  poligrafiya: 'Полиграфия',
-  kalendari: 'Календари',
-  korporativ: 'Для компаний',
-  podarki: 'Подарки',
-  sport: 'Спорт',
-  svadba: 'Свадьба',
-  fandom: 'Фандомы',
-};
-const used = Object.keys(tagNames).filter((t) => portfolio.some((p) => p.tags.includes(t)));
+const works = portfolio.map((work, index) => ({ work, index, calculator: portfolioCalculator(work) }));
+const products = Object.values(portfolioCalculators)
+  .filter(product => works.some(work => work.calculator?.href === product.href));
 ---
-
 <BaseLayout
-  title="Портфолио: примеры печати на футболках и сувенирах | Мастерская сувениров"
-  description="Примеры наших работ: футболки, худи, кружки, значки, магниты и подарки с печатью. Корпоративные заказы и подарки от 1 шт. Калининград."
+  title="Наши работы — печать на одежде и сувенирах в Калининграде"
+  description="Фотографии готовых заказов из нашей мастерской в Калининграде. В портфолио есть футболки с семейными фото, шопперы с рисунками и поло с логотипом ресторана."
   path="/portfolio"
-  schema={[breadcrumbs(crumbs)]}
+  shareImage={portfolio[0].src}
+  shareImageAlt={portfolio[0].alt ?? portfolio[0].title}
+  schema={[breadcrumbs([{ name: 'Главная', href: '/' }, { name: 'Наши работы', href: '/portfolio' }])]}
+  homeConcept
 >
-  <InkHero
-    crumbs={crumbs}
-    h1="Наши работы"
-    mark="работы"
-    lead={`${portfolio.length} примеров печати — от одной футболки в подарок до партий мерча для компаний.`}
-    facts={[
-      { big: String(used.length), small: 'направлений: от одежды до подарков' },
-      { big: '1 шт', small: 'минимальный заказ на большинство изделий' },
-    ]}
-  >
-    <a class="ib ib-main" href="/price">Рассчитать стоимость <span class="ib-go" aria-hidden="true"><Icon name="arrow" size={16} /></span></a>
-    <button type="button" class="ib ib-glass" data-order><span class="ib-ico" aria-hidden="true"><Icon name="upload" size={16} /></span> Отправить макет</button>
-  </InkHero>
+  <link slot="head" rel="preload" href="/editor-module/src/fonts/oswald-ui.woff2" as="font" type="font/woff2" crossorigin />
+  <ConceptHeader slot="header" />
+  <div class="portfolio-page">
+    <header class="pf-intro pf-shell">
+      <nav class="pf-crumbs" aria-label="Хлебные крошки"><a href="/">Главная</a><span aria-hidden="true">/</span><span aria-current="page">Наши работы</span></nav>
+      <div class="pf-heading-row">
+        <h1>Наши <span>работы</span></h1>
+        <p>Фотографии готовых заказов из мастерской</p>
+      </div>
+    </header>
 
-  <div class="band band-tint">
-    <section class="section pgrid-sec" aria-label="Работы">
-      <div class="wrap">
-        <div class="filters" role="group" aria-label="Фильтр работ">
-          <button type="button" class="pchip" aria-pressed="true" data-filter="all">Все</button>
-          {
-            used.map((t) => (
-              <button type="button" class="pchip" aria-pressed="false" data-filter={t}>
-                {tagNames[t]}
-              </button>
-            ))
-          }
+    <section class="pf-gallery" id="gallery" aria-label="Галерея работ мастерской" data-portfolio>
+      <div class="pf-shell">
+        <div class="pf-toolbar" data-pf-filter hidden>
+          <div class="gallery-filters" role="group" aria-label="Выберите изделие">
+            <button type="button" value="" aria-pressed="true">Все</button>
+            {products.filter(p => ['Футболки', 'Кружки', 'Шопперы', 'Кепки', 'Худи'].includes(p.filter)).map(product =>
+              <button type="button" value={product.href} aria-pressed="false">{product.filter}</button>
+            )}
+            <select data-pf-product aria-label="Все виды изделий" aria-controls="pf-grid">
+              <option value="">Все изделия</option>
+              {products.map(product => <option value={product.href}>{product.filter}</option>)}
+            </select>
+          </div>
+          <p aria-live="polite" data-pf-selection></p>
         </div>
-        <ul class="pgrid">
-          {
-            portfolio.map((w, i) => (
-              <li class="pw" data-tags={w.tags.join(' ')}>
-                <figure>
-                  <img src={w.src} alt={w.title} width="480" height="480" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />
-                  <figcaption>
-                    <b>{w.title}</b>
-                    <span>{w.tech}</span>
-                  </figcaption>
-                </figure>
-              </li>
-            ))
-          }
-        </ul>
+        <div class="pf-grid" id="pf-grid" data-pf-grid>
+          {works.map(({ work, index, calculator }) => {
+            const file = work.src.split('/').pop()!;
+            const [width, height] = dimensions[file as keyof typeof dimensions];
+            return <figure class="pf-work" id={portfolioWorkId(work.src)} tabindex="-1" data-pf-work data-pf-product={calculator?.href}>
+              <a class="pf-photo" href={work.src} data-pf-photo data-index={index} data-title={work.title} aria-label={`Рассмотреть: ${work.title}`}>
+                <img src={'/portfolio/scroll/' + file} srcset={portfolioSrcset(work.src)} sizes="(min-width: 90rem) 20rem, (min-width: 70rem) 22vw, (min-width: 45rem) 30vw, 45vw" width={width} height={height} alt={work.alt ?? work.title} loading={index === 0 ? 'eager' : 'lazy'} fetchpriority={index === 0 ? 'high' : undefined} decoding="async" />
+                <span class="pf-photo-open" aria-hidden="true">+</span>
+              </a>
+              <figcaption>
+                <h2>{work.title}</h2>
+                <p data-pf-caption>{work.example?.caption ? `${work.tech} · ${work.example.caption}` : work.tech}</p>
+                <div class="pf-actions">
+                  <a class="pf-similar" href={site.phoneHref} data-order="" data-order-product={`Пример из портфолио · ${work.title}`} data-pf-similar aria-label={`Хочу так же: ${work.title}`}>Хочу так же</a>
+                  {calculator && <a class="pf-calc-link" href={calculator.href}>{calculator.label}</a>}
+                </div>
+              </figcaption>
+            </figure>;
+          })}
+        </div>
+        <button class="gallery-more" type="button" data-pf-more hidden aria-controls="pf-grid">Показать ещё <span aria-hidden="true">↓</span></button>
       </div>
     </section>
-  </div>
 
-  <div class="band">
-    <CtaBand title="Хотите так же?" text="Пришлите идею или пример, который понравился, — сделаем похожее с вашим дизайном." />
+    <section class="pf-outro pf-shell" aria-labelledby="pf-order-heading">
+      <div><h2 id="pf-order-heading">А что<br /><span>напечатаем вам?</span></h2></div>
+      <div class="pf-outro-copy"><p>Пришлите идею или готовый макет. Поможем выбрать изделие и способ нанесения.</p><a class="pf-order" href={site.phoneHref} data-order="">Обсудить заказ <span aria-hidden="true">↗</span></a></div>
+    </section>
   </div>
+  <dialog class="pf-dialog" aria-labelledby="pf-photo-title" data-pf-dialog>
+    <div class="pf-dialog-toolbar"><span class="pf-dialog-count" data-pf-dialog-count></span><form method="dialog"><button class="pf-dialog-close" aria-label="Закрыть фото" autofocus>Закрыть <span aria-hidden="true">×</span></button></form></div>
+    <figure class="pf-dialog-figure">
+      <img alt="" data-pf-full />
+      <figcaption>
+        <h2 id="pf-photo-title"></h2>
+        <p data-pf-caption></p>
+        <div class="pf-actions">
+          <button type="button" class="pf-similar" data-pf-similar aria-describedby="pf-photo-title">Хочу так же</button>
+          <a class="pf-calc-link" data-pf-calc hidden></a>
+        </div>
+      </figcaption>
+    </figure>
+    <div class="pf-dialog-nav"><button type="button" data-pf-prev aria-label="Предыдущая работа">Предыдущая</button><span aria-hidden="true">/</span><button type="button" data-pf-next aria-label="Следующая работа">Следующая</button></div>
+    <p class="visually-hidden" aria-live="polite" data-pf-announcement></p>
+  </dialog>
+  <MerchFooter slot="footer" />
 </BaseLayout>
-
 <script>
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
-  const items = document.querySelectorAll<HTMLElement>('.pw');
-  buttons.forEach((b) =>
-    b.addEventListener('click', () => {
-      const f = b.dataset.filter!;
-      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      items.forEach((it) => {
-        it.hidden = f !== 'all' && !(it.dataset.tags ?? '').split(' ').includes(f);
-      });
-    }),
-  );
+  import '@/scripts/portfolio-gallery';
 </script>
-
-<style>
-  .pgrid-sec {
-    padding-block: clamp(32px, 4vw, 56px);
-  }
-  /* filter: a glass track, the chosen one is a navy pill */
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    width: fit-content;
-    max-width: 100%;
-    margin-bottom: 32px;
-    padding: 5px;
-    border-radius: 28px;
-    border: 1px solid #e5e5e5;
-    background: rgba(242, 242, 242, 0.8);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-  }
-  .pchip {
-    min-height: 44px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--ink-2);
-    font: inherit;
-    font-weight: 600;
-    font-size: 0.94rem;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-  .pchip:hover {
-    background: rgba(255, 255, 255, 0.9);
-  }
-  .pchip[aria-pressed='true'] {
-    background: var(--navy, #14213d);
-    color: #fff;
-  }
-  .pgrid {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    columns: 4 240px;
-    column-gap: 20px;
-  }
-  .pw {
-    break-inside: avoid;
-    margin-bottom: 20px;
-  }
-  .pw figure {
-    margin: 0;
-    overflow: clip;
-    border-radius: 24px;
-    border: 1px solid #e5e5e5;
-    background: #fff;
-    box-shadow: 0 22px 44px -32px rgba(20, 33, 61, 0.4);
-  }
-  .pw img {
-    display: block;
-    width: 100%;
-    height: auto;
-    background: #f2f2f2;
-  }
-  .pw figcaption {
-    display: grid;
-    gap: 2px;
-    padding: 12px 16px 14px;
-    font-size: 0.94rem;
-  }
-  .pw figcaption span {
-    color: var(--muted);
-    font-size: 0.78rem;
-  }
-  @media (max-width: 560px) {
-    .filters {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      scroll-snap-type: x proximity;
-    }
-    .pchip {
-      flex: none;
-      white-space: nowrap;
-      scroll-snap-align: start;
-    }
-    .pgrid {
-      columns: 2 150px;
-      column-gap: 10px;
-    }
-    .pw {
-      margin-bottom: 10px;
-    }
-    .pw figure {
-      border-radius: 18px;
-    }
-    .pw figcaption {
-      padding: 8px 10px 10px;
-      font-size: 0.82rem;
-    }
-  }
-</style>

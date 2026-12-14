@@ -1,39 +1,51 @@
 ---
-import CookieNotice from '@/components/CookieNotice.astro';
-import '@/styles/global.css';
-// «Ink» — the site-wide look since 14.11.2026 (owner: «переработка всего сайта согласно новым стандартам»), docs/INK.md
-import '@/styles/lux.css';
-import '@/styles/lux-calc.css';
-import '@/styles/lux-tee.css';
-import '@/styles/accent.css';
+// Page shell for every page: head (SEO, Open Graph, JSON-LD), skip link, header, <main>, footer, bottom bar.
+import '@fontsource-variable/onest';
+import '@/styles/tokens.css';
+import '@/styles/base.css';
+import RelatedProducts from '@/components/RelatedProducts.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import MobileBar from '@/components/MobileBar.astro';
-import ChatWidget from '@/components/islands/ChatWidget';
+import CookieSettings from '@/components/CookieSettings.astro';
+import WorkshopChat from '@/components/WorkshopChat.astro';
 import OrderDialog from '@/components/islands/OrderDialog';
-import { localBusiness, website } from '@/lib/schema';
+import { localBusiness, website, pageSchema } from '@/lib/schema';
 import { site } from '@/data/site';
 
 interface Props {
+  audienceOrderLabel?: string;
   title: string;
   description: string;
   /** path for canonical; defaults to the current URL */
   path?: string;
-  image?: string;
-  noindex?: boolean;
+  noindex?: boolean | 'preview';
+  analytics?: boolean;
   /** extra JSON-LD objects */
   schema?: object[];
-  /** hide header/footer chrome (link-in-bio page) */
-  bare?: boolean;
-  /** page-wide look: 'lux' = «Ink» (default for every page since 14.11.2026); 'plain' — without it */
-  theme?: 'lux' | 'plain';
+  shareImage?: string;
+  shareTitle?: string;
+  shareDescription?: string;
+  shareImageWidth?: number;
+  shareImageHeight?: number;
+  shareImageAlt?: string;
+  /** Home concept with its own header and footer. */
+  homeConcept?: boolean;
+  /** The page renders recommendations directly after its calculator. */
+  relatedAfterCalculator?: boolean;
 }
 
-const { title, description, path, image = '/og-image.jpg', noindex = false, schema = [], bare = false, theme = 'lux' } = Astro.props;
+const previewOnly = Astro.props.noindex === 'preview';
+const noindex = Astro.props.noindex === true || (previewOnly && process.env.PRIVACY_PREVIEW === '1');
+const { title, description, path, analytics = !noindex, schema = [], homeConcept = false, shareImage = '/og-image.jpg' } = Astro.props;
+const { shareTitle = title, shareDescription = description, shareImageWidth, shareImageHeight, shareImageAlt } = Astro.props;
 const pathname = (path ?? Astro.url.pathname).replace(/\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = `${site.url}${pathname === '/' ? '/' : pathname}`;
-const ogImage = image.startsWith('http') ? image : `${site.url}${image}`;
-const ld = [localBusiness(), website(), ...schema];
+const ogImage = new URL(shareImage, site.url).href;
+const ld = [localBusiness(), website(), ...pageSchema({ name: title, description, url: canonical, image: ogImage }, schema)];
+const chatPreview = import.meta.env.PROD && process.env.PRIVACY_PREVIEW === '1';
+const chatEnabled = chatPreview || (import.meta.env.DEV && process.env.WORKSHOP_CHAT_LOCAL === '1')
+  || (import.meta.env.PROD && process.env.WORKSHOP_CHAT_MODE === 'inbox');
 ---
 
 <!doctype html>
@@ -41,83 +53,64 @@ const ld = [localBusiness(), website(), ...schema];
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <slot name="head" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex, follow" />}
+    {noindex && <meta name="robots" content="noindex, follow" data-preview-only={previewOnly || undefined} />}
     <meta name="theme-color" content="#ffffff" />
     <meta name="format-detection" content="telephone=no" />
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/favicon-192.png" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#141414" />
     <link rel="manifest" href="/site.webmanifest" />
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:site_name" content={site.name} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={shareTitle} />
+    <meta property="og:description" content={shareDescription} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    {shareImageWidth && <meta property="og:image:width" content={String(shareImageWidth)} />}
+    {shareImageHeight && <meta property="og:image:height" content={String(shareImageHeight)} />}
+    {shareImageAlt && <meta property="og:image:alt" content={shareImageAlt} />}
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    {shareImageAlt && <meta name="twitter:image:alt" content={shareImageAlt} />}
 
-    {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}
-    <script is:inline>
-      // first-screen entrance and soft block fades (docs/MOTION.md): only without reduced motion
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion-ready');
-    </script>
-    <slot name="head" />
+    {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj).replace(/</g, '\\u003c')} />)}
   </head>
-  <body class:list={[theme === 'lux' && 'theme-lux']}>
+  <body class:list={{ 'merch-home': homeConcept, 'home-landing': pathname === '/' }}>
     <a class="skip-link" href="#main">Перейти к содержимому</a>
-    {!bare && <Header />}
-    <main id="main">
+    <CookieSettings analyticsPage={analytics ? canonical : undefined} productionOrigin={site.url} counter={site.metrikaId} />
+    {homeConcept ? <slot name="header" /> : <Header />}
+    {chatEnabled && pathname !== '/konstruktor' && <WorkshopChat preview={chatPreview} />}
+    <main id="main" tabindex="-1">
       <slot />
+      {!Astro.props.relatedAfterCalculator && <RelatedProducts path={pathname} />}
     </main>
-    {
-      !bare && (
-        <>
-          <Footer />
-          <MobileBar />
-        </>
-      )
-    }
-    <OrderDialog client:idle />
-    {!bare && <ChatWidget client:idle />}
-    {!bare && <CookieNotice />}
+    {homeConcept ? <slot name="footer" /> : <Footer />}
+    {!homeConcept && <MobileBar />}
+    <OrderDialog client:load audienceOrderLabel={Astro.props.audienceOrderLabel} />
 
-    <script is:inline define:vars={{ metrikaId: site.metrikaId }}>
-      // Analytics loads after the page is interactive and idle, so it never slows down the first paint.
-      // Jivo was replaced by our own chat (ChatWidget, owner 06.11.2026).
-      (function () {
-        var started = false;
-        function start() {
-          if (started) return;
-          started = true;
-          (function (m, e, t, r, i, k, a) {
-            m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
-            m[i].l = 1 * new Date();
-            k = e.createElement(t); a = e.getElementsByTagName(t)[0];
-            k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
-          })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
-          window.ym(metrikaId, 'init', { webvisor: true, clickmap: true, accurateTrackBounce: true, trackLinks: true });
-        }
-        ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
-          window.addEventListener(ev, start, { once: true, passive: true });
-        });
-        setTimeout(start, 3500);
-      })();
-      // The old site registered a service worker; remove it so visitors always get fresh pages.
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function (rs) {
-          // keep only the chat panel's worker (/admin) — it shows the owner's notifications
-          rs.forEach(function (r) { if (r.scope.indexOf('/admin') === -1) r.unregister(); });
-        });
-      }
-    </script>
     <script>
-      // soft block fades + reviews entrance (docs/MOTION.md); the script does nothing outside the «Ink» look
-      import '@/scripts/home-motion';
+      import '@/scripts/estimate-badge';
+    </script>
+
+    <script is:inline>
+      // This static site serves fresh HTML. Retire only a worker registered for this deployment.
+      if ('serviceWorker' in navigator) {
+        const manifest = document.querySelector('link[rel="manifest"]');
+        const root = new URL('.', manifest.href).href;
+        navigator.serviceWorker.getRegistration(root).then(registration => {
+          if (registration?.scope === root) return registration.unregister();
+        }).catch(() => {});
+      }
     </script>
   </body>
 </html>

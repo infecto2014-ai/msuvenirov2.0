@@ -192,3 +192,4 @@ export function buildLayout(type: CalendarType): Layout {
 
   return { model: m, width: m.headerW, height: y, header, blocks, ads, spirals, months, vdims };
 }
+

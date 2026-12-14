@@ -1,0 +1,570 @@
+---
+import { Image } from 'astro:assets';
+import SectionLinks from '@/components/ui/SectionLinks.astro';
+import { printShowcase } from '@/data/print-showcase';
+import { editorUrl } from '@/lib/editor-links';
+
+const home = Astro.url.pathname === '/';
+const marks = [
+  { x: 39, y: 5, size: 2.4, ring: true },
+  { x: 52, y: 34, size: 3.8, ring: true },
+  { x: 58, y: 44, size: 1.5, accent: true },
+  { x: 83, y: 7, size: 1.9 },
+  { x: 90, y: 46, size: 2.2, ring: true },
+  { x: 122, y: 5, size: 2.6, ring: true },
+  { x: 145, y: 22, size: 2 },
+  { x: 176, y: 24, size: 1.5, accent: true },
+  { x: 194, y: 12, size: 3.3, ring: true },
+  { x: 219, y: 46, size: 2.2 },
+];
+---
+
+<section class="series" id="print-series" aria-labelledby="print-series-title">
+  <div class="series-intro">
+    <h2 class="merch-section-title" id="print-series-title">На чём печатаем</h2>
+    <div class="series-nav">
+      <p>Выберите изделие, чтобы узнать цену.</p>
+      <div class="series-buttons" hidden data-showcase-controls>
+        <button type="button" aria-controls="showcase-rail" aria-label="Предыдущие изделия" data-direction="-1">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+        </button>
+        <button type="button" aria-controls="showcase-rail" aria-label="Следующие изделия" data-direction="1">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="terms">От одной футболки. Простой макет подготовим бесплатно.</p>
+    <div class="series-links">
+      <SectionLinks label="Категории печати" links={[
+        { href: '/pechat-na-odezhde', label: 'Одежда' },
+        { href: '/pechat-na-kruzhkah', label: 'Кружки' },
+        { href: '/fotopodarki', label: 'Фотоподарки' },
+        { href: '/vizitki', label: 'Визитки' },
+        { href: '/znachki', label: 'Значки' },
+        { href: '/nakleyki', label: 'Стикеры' },
+        { href: '/kalendari', label: 'Календари' },
+      ]} />
+      <details class="all-products">
+        <summary>Все изделия</summary>
+        <ul role="list">
+          {printShowcase.map(piece => <li><a href={piece.href}>{piece.name}</a></li>)}
+        </ul>
+      </details>
+    </div>
+  </div>
+
+  <div class="showcase" id="showcase-rail" data-showcase role="region" aria-labelledby="print-series-title" tabindex="0">
+    <ul
+      class="showcase-canvas"
+      role="list"
+      style={`--canvas-width: ${Math.max(...printShowcase.map(({ layout: [x, , width] }) => x + width)) + 2}`}
+    >
+      {marks.map((mark) => (
+        <li
+          class:list={['print-mark', { 'print-mark--ring': mark.ring, 'print-mark--accent': mark.accent }]}
+          style={`--x:${mark.x};--y:${mark.y};--mark-size:${mark.size}`}
+          aria-hidden="true"
+          data-print-mark
+        >
+          <span></span>
+        </li>
+      ))}
+      {printShowcase.map((piece) => {
+        const { name, text, image, layout: [x, y, width, height, tilt], caption: [labelX, labelY] } = piece;
+        const imageWidth = Math.min(width, (height - 3) * image.width / image.height);
+        const mobileWidth = Math.ceil(imageWidth * 7.2);
+        const desktopRem = (imageWidth * .9).toFixed(2);
+
+        return (
+          <li class="piece" style={`--x:${x};--y:${y};--w:${width};--h:${height};--tilt:${tilt}deg;--label-x:${labelX - x};--label-y:${labelY - y};--gather-x:${40 - (x + width / 2) % 80};--gather-y:${27 - y - height / 2}`}>
+            <a class="piece-link" style={`--photo-width:${imageWidth};aspect-ratio:${image.width} / ${image.height}`} href={piece.href} data-calc={'calcHref' in piece ? piece.calcHref : undefined} aria-label={name} data-description={text} data-editor={'editorProduct' in piece && !(home && piece.editorProduct === 'mug') ? editorUrl(piece.editorProduct) : undefined} draggable="false">
+              {(['template', 'noscript'] as const).map(Container => (
+                <Container>
+                  <Image
+                    src={image}
+                    alt={piece.alt}
+                    format="webp"
+                    quality={70}
+                    widths={[256, 384, 512, 640, 800, 1024, 1200].filter((width) => width <= image.width)}
+                    sizes={`(max-width: 45rem) ${mobileWidth}px, (min-width: 90rem) ${desktopRem}rem, ${imageWidth.toFixed(2)}vw`}
+                    width={Math.min(image.width, 1200)}
+                    loading="lazy"
+                    decoding="async"
+                    draggable="false"
+                  />
+                </Container>
+              ))}
+            </a>
+            <span class="piece-label" aria-hidden="true">{name}</span>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+  <div class="swipe-hint" data-swipe-hint aria-hidden="true">
+    <svg viewBox="0 0 32 32" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle class="touch-ring" cx="11" cy="8" r="5" />
+      <path d="M14.4 18.5 9.5 9.2a2 2 0 0 1 3.5-1.9l4.1 7.6-1-2a1.8 1.8 0 0 1 3.2-1.6l1.2 2.2a1.8 1.8 0 0 1 3.2-1.4l1.3 2.4a1.7 1.7 0 0 1 3-1.3l1.2 2.3c2.2 4.2 1.3 8-2.7 10.1l-2.3 1.2c-2.8 1.5-5.3 1-7.5-.9l-6.3-5.6a2 2 0 0 1 2.5-3.1l1.8 1.3Z" fill="var(--merch-paper)" />
+    </svg>
+  </div>
+  <dialog class="product-dialog" aria-labelledby="showcase-product-title" data-product-dialog>
+    <div class="product-card">
+      <form method="dialog">
+        <button class="product-close" aria-label="Закрыть" autofocus>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </form>
+      <img class="product-image" alt="" width="400" height="400" />
+      <div class="product-info">
+        <h3 id="showcase-product-title"></h3>
+        <p></p>
+        <div class="product-actions">
+          <a data-product-price hidden>Рассчитать стоимость <span aria-hidden="true">↗</span></a>
+          <a data-product-details href="/pechat-na-futbolkah">Подробнее <span aria-hidden="true">↗</span></a>
+        </div>
+        <button type="button" class="product-inquiry" data-order="" data-order-product>Обсудить заказ</button>
+        <a class="product-editor" data-product-editor hidden>Примерить свой рисунок <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  import '@/scripts/print-showcase';
+</script>
+
+<style>
+  .series {
+    --edge: clamp(1.125rem, 4.2cqi, 4.75rem);
+    position: relative;
+    width: 100%;
+    color: var(--merch-ink);
+    container-type: inline-size;
+  }
+
+  .series-intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 2rem;
+    padding: clamp(1.5rem, 3.5cqi, 3.5rem) var(--edge) .75rem;
+  }
+
+  .series-intro p {
+    color: var(--merch-muted);
+    font-size: clamp(.875rem, 1.35cqi, 1.075rem);
+  }
+
+  .series-nav, .series-buttons:not([hidden]) { display: flex; align-items: center; gap: .5rem; }
+  .series-nav { gap: 1rem; flex-wrap: wrap; }
+  .series-buttons button {
+    display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+    color: var(--merch-ink); background: transparent; border: 1px solid currentColor; border-radius: 50%;
+  }
+  .series-buttons button:hover { background: var(--merch-lime); }
+  .series-buttons svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+  @media (max-width: 40rem) {
+    .series-intro h2 { font-size: min(2.65rem, 13vw); transform-origin: center bottom; }
+    .series-nav { width: 100%; justify-content: space-between; gap: .5rem; }
+    .series-nav p { flex: 1 1 8rem; }
+    .series-buttons { flex-shrink: 0; }
+  }
+
+  .series-intro .terms { color: inherit; flex-basis: 100%; font-size: clamp(1rem, 1.55cqi, 1.35rem); }
+  .series-links { flex-basis: 100%; display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
+  .all-products[open] { width: 100%; }
+  .all-products summary::after { content: '+'; margin-left: .55rem; }
+  .all-products[open] summary::after { content: '−'; }
+  .all-products summary::-webkit-details-marker { display: none; }
+  .all-products summary { list-style: none; cursor: pointer; width: fit-content; padding-block: .68rem; min-height: 44px; font-weight: 700; }
+  .all-products ul { list-style: none; padding: 1rem 0; margin: 0; columns: 15rem 4; border-block: 1px solid var(--line); }
+  .all-products li { break-inside: avoid; }
+  .all-products a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .22em; }
+  .product-inquiry { border: 0; cursor: pointer; padding: 0; margin-right: 1.2rem; background: none; color: inherit; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+
+  .showcase {
+    --unit: clamp(7.2px, 1cqi, .9rem);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .showcase:focus-visible { outline-offset: -3px; }
+  .showcase[data-loop] { scroll-snap-type: none; overflow-anchor: none; }
+  .showcase[data-loop] .showcase-canvas {
+    --period: calc(var(--canvas-width) * var(--unit));
+    width: calc(5 * var(--period));
+    overflow: clip;
+  }
+  .showcase[data-loop] :is(.piece, .print-mark) {
+    margin-inline-start: calc(var(--lap, 0) * var(--period));
+  }
+  .showcase-canvas, .piece, .print-mark { transition-property: none; }
+
+  .swipe-hint { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .showcase[data-assembly="ready"] .piece-link {
+      translate: clamp(-28px, calc(var(--gather-x) * .12 * var(--unit)), 28px)
+                 clamp(-16px, calc(var(--gather-y) * .12 * var(--unit)), 16px);
+      opacity: .88;
+    }
+    .showcase[data-assembly="play"] .piece-link {
+      transition: translate 850ms cubic-bezier(.22,.61,.36,1), opacity 650ms ease-out;
+    }
+    .series-intro[data-showcase-intro="ready"] > * { translate: 0 12px; opacity: .65; }
+    .series-intro[data-showcase-intro="play"] > * {
+      transition: translate 700ms var(--ease-out), opacity 550ms ease-out;
+    }
+  }
+  @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    .swipe-hint {
+      display: grid;
+      place-items: center;
+      position: absolute;
+      inset: auto 0 .45rem;
+      height: 2rem;
+      pointer-events: none;
+      color: var(--merch-muted);
+      opacity: 0;
+    }
+    .swipe-hint[data-playing] { animation: hint-visibility 1.8s ease both; }
+    .swipe-hint[data-playing] svg { animation: hint-swipe 1.8s ease-in-out both; }
+    .swipe-hint[data-playing] .touch-ring { animation: hint-contact 1.8s ease both; }
+    @keyframes hint-visibility { 0%, 100% { opacity: 0; } 17%, 76% { opacity: .7; } }
+    @keyframes hint-swipe {
+      0%, 20% { transform: translateX(13px); }
+      32% { transform: translate(13px, 2px) scale(.93); }
+      77%, 100% { transform: translateX(-13px); }
+    }
+    @keyframes hint-contact { 0%, 20%, 52%, 100% { opacity: 0; } 33% { opacity: .55; } }
+  }
+
+  .showcase::-webkit-scrollbar {
+    display: none;
+  }
+
+  .showcase-canvas {
+    --top-space: 5.5;
+    position: relative;
+    width: calc(var(--canvas-width) * var(--unit));
+    height: calc((54 + var(--top-space)) * var(--unit) + 3rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .print-mark {
+    position: absolute;
+    inset-inline-start: calc((var(--x) - var(--mark-size) / 2) * var(--unit));
+    inset-block-start: calc((var(--y) + var(--top-space) - var(--mark-size) / 2) * var(--unit));
+    width: calc(var(--mark-size) * var(--unit));
+    aspect-ratio: 1;
+    color: #cecec4;
+    pointer-events: none;
+  }
+
+  .print-mark--accent {
+    color: #a8c644;
+  }
+
+  .print-mark span {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat,
+      linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+  }
+
+  .print-mark--ring span::after {
+    position: absolute;
+    inset: 23%;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    content: '';
+  }
+
+  .piece {
+    position: absolute;
+    inset-inline-start: calc(var(--x) * var(--unit));
+    inset-block-start: calc((var(--y) + var(--top-space)) * var(--unit));
+    display: grid;
+    place-items: center;
+    width: calc(var(--w) * var(--unit));
+    height: calc(var(--h) * var(--unit));
+    pointer-events: none;
+  }
+
+  .piece:has(.piece-link:is(:hover, :focus-visible)) {
+    z-index: 1;
+  }
+
+  .piece-link {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: calc(var(--photo-width) * var(--unit));
+    max-width: 100%;
+    border-radius: .85rem;
+    color: inherit;
+    text-decoration: none;
+    pointer-events: auto;
+  }
+
+  .piece-link img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: calc(var(--w) * var(--unit));
+    max-height: calc((var(--h) - 3) * var(--unit));
+    filter: drop-shadow(0 .65rem .58rem rgb(16 16 16 / .17));
+    transform: rotate(var(--tilt));
+    transition: transform 220ms var(--ease-out);
+  }
+
+  .piece-label {
+    position: absolute;
+    z-index: 1;
+    inset: calc(var(--label-y) * var(--unit)) auto auto calc(var(--label-x) * var(--unit));
+    translate: -50% -50%;
+    rotate: calc(var(--tilt) * .55);
+    inline-size: max-content;
+    max-inline-size: calc(25 * var(--unit));
+    padding: 0;
+    font-family: 'Merch Oswald', var(--font);
+    font-size: clamp(1.125rem, calc(2.15 * var(--unit)), 2rem);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -.025em;
+    text-align: center;
+  }
+
+  .piece-label::after {
+    content: '';
+    display: block;
+    width: 1.7rem;
+    height: .35rem;
+    margin-top: .15em;
+    margin-inline: auto;
+    border-top: 2px solid var(--merch-lime);
+    border-radius: 50%;
+    transform: rotate(-8deg);
+    transform-origin: left;
+  }
+
+  @media (pointer: coarse) {
+    .showcase {
+      scroll-snap-type: x proximity;
+    }
+
+    .piece {
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .showcase,
+    .piece-link {
+      cursor: grab;
+    }
+
+    .showcase[data-dragging],
+    .showcase[data-dragging] .piece-link {
+      cursor: grabbing;
+      scroll-snap-type: none;
+    }
+
+    .piece-label {
+      opacity: 0;
+      transform: translateY(.35rem);
+      transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+    }
+
+    .piece-label::after {
+      transform: rotate(-8deg) scaleX(.12);
+      transition: transform 280ms var(--ease-out);
+    }
+
+    .showcase:not([data-dragging]) .piece-link:hover + .piece-label,
+    .piece-link:focus-visible + .piece-label {
+      opacity: 1;
+      transform: none;
+    }
+
+    .showcase:not([data-dragging]) .piece-link:hover + .piece-label::after,
+    .piece-link:focus-visible + .piece-label::after {
+      transform: rotate(-8deg);
+    }
+
+    .showcase:not([data-dragging]) .piece-link:hover img {
+      transform: translateY(-.25rem) rotate(var(--tilt, -4deg));
+    }
+  }
+
+  :global(html:has(.product-dialog[open])) {
+    overflow: hidden;
+  }
+
+  .product-dialog {
+    position: fixed;
+    width: min(43rem, calc(100vw - 2rem));
+    max-height: 92dvh;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 1.5rem;
+    background: #fff;
+    color: var(--merch-ink);
+    box-shadow: 0 1rem 4rem rgb(0 0 0 / .2);
+    transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
+  }
+
+  .product-dialog::backdrop {
+    background: rgb(16 16 16 / .48);
+  }
+
+  .product-dialog:not([open]) {
+    opacity: 0;
+    transform: translateY(.6rem);
+    pointer-events: none;
+  }
+
+  @supports (overlay: auto) {
+    .product-dialog {
+      transition-property: opacity, transform, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+  }
+
+  @starting-style {
+    .product-dialog[open] {
+      opacity: 0;
+      transform: translateY(.6rem);
+    }
+  }
+
+  .product-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 1.5rem;
+    padding: 2.25rem 1.5rem 1.5rem;
+  }
+
+  .product-card > form {
+    position: absolute;
+    z-index: 1;
+    top: .65rem;
+    right: .65rem;
+  }
+
+  .product-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--sky);
+  }
+
+  .product-close:hover {
+    background: var(--merch-lime);
+  }
+
+  .product-image {
+    width: 100%;
+    height: clamp(11rem, 28vw, 18rem);
+    object-fit: contain;
+    filter: drop-shadow(0 .55rem .5rem rgb(16 16 16 / .14));
+  }
+
+  .product-info h3 {
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+
+  .product-info p {
+    margin: .65rem 0 1.1rem;
+    color: var(--merch-muted);
+    line-height: 1.45;
+  }
+
+  .product-editor:not([hidden]) { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .35em; margin-top: .25rem; font-weight: 600; text-underline-offset: .2em; }
+  .product-editor[hidden] { display: none; }
+
+  .product-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  .product-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 46px;
+    padding: .5rem .85rem;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: #fff;
+    color: inherit;
+    font-size: .9375rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .product-actions [hidden] { display: none; }
+
+  .product-actions a:first-child, .product-actions a[hidden] + a {
+    border-color: var(--merch-lime);
+    background: var(--merch-lime);
+  }
+
+  .product-actions a:hover {
+    border-color: var(--merch-ink);
+  }
+
+  @media (max-width: 35rem) {
+    .product-dialog {
+      width: 100%;
+      max-width: none;
+      margin: auto 0 0;
+      border-radius: 1.5rem 1.5rem 0 0;
+    }
+
+    .product-card {
+      grid-template-columns: 1fr;
+      gap: .65rem;
+      padding: .875rem 1.125rem calc(1.25rem + env(safe-area-inset-bottom));
+    }
+
+    .product-image { height: min(12rem, 33dvh); }
+
+    .product-actions > * { flex: 1 1 auto; }
+
+    .product-dialog:not([open]) { transform: translateY(1.25rem); }
+
+    @starting-style {
+      .product-dialog[open] { transform: translateY(1.25rem); }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .product-dialog,
+    .piece-link img,
+    .piece-label,
+    .piece-label::after {
+      transition: none;
+    }
+  }
+</style>

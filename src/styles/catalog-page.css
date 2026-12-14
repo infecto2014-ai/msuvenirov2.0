@@ -1,0 +1,141 @@
+.catalog-page{--catalog-gutter:clamp(1.125rem,4.2vw,4.75rem);--catalog-rule:#c9c9c6;color:var(--merch-ink);font-family:var(--font);overflow:clip}
+.catalog-wrap,.catalog-page .wrap{width:min(100%,var(--layout-max));margin-inline:auto;padding-inline:var(--catalog-gutter)}
+.catalog-page :is(h1,h2,h3,p,ol,ul,dl,dd,figure,blockquote){margin:0}
+.catalog-page :is(button,input,select,textarea){font-family:inherit}
+.catalog-page :is(.catalog-crumbs ol,.catalog-steps,.catalog-color-list,.catalog-format-list){list-style:none;padding:0}
+.catalog-page .merch-section-title{font-style:italic;font-synthesis:style;transform:none}
+.catalog-page .catalog-heading,.catalog-hero h1>span{font-family:'Merch Oswald',var(--font);font-weight:700;line-height:1.02;letter-spacing:-.035em;font-style:italic;text-wrap:balance}
+.catalog-page .catalog-heading{font-size:clamp(2.5rem,5.9vw,6.4rem);max-width:22ch}
+.catalog-crumbs{padding-block:.65rem 1.25rem;font-size:.84rem;color:var(--merch-muted)}
+.catalog-crumbs ol,.catalog-crumbs li{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.catalog-crumbs li+li:before{content:'›'}
+.catalog-heading-wrap{padding-bottom:1.4rem}
+.catalog-hero h1>span{display:block;font-size:clamp(3rem,8.5vw,9.2rem);text-transform:uppercase}
+.catalog-hero h1 small{display:block;margin-top:.4rem;font-size:clamp(1.1rem,2.1vw,1.85rem);line-height:1.15}
+.catalog-stage{position:relative;background:#dcdedf;height:clamp(25rem,36vw,36rem);isolation:isolate;overflow:hidden}
+.catalog-hero-picture{display:block;position:absolute;inset:0;max-width:var(--layout-max);margin-inline:auto;z-index:-1}
+.catalog-hero-picture img{width:100%;height:100%;object-fit:cover;object-position:center}
+@media(min-width:769px){.catalog-polo .catalog-stage{width:min(100%,var(--layout-max));margin-inline:auto;height:auto;aspect-ratio:1920/835}.catalog-polo .catalog-stage-inner{position:absolute;inset:0}}
+@media(max-width:768px){.catalog-polo .catalog-hero-picture{aspect-ratio:1080/830}}
+.catalog-stage-inner{height:100%;display:flex;align-items:center}
+.catalog-copy{max-width:29%;display:grid;gap:1.5rem;justify-items:start;padding-block:1.75rem}
+.catalog-copy p{font-size:clamp(1.15rem,2vw,2rem);line-height:1.22;font-weight:650;text-wrap:pretty}
+.catalog-button,.catalog-link{display:inline-flex;align-items:center;gap:.75em;min-height:44px;font-weight:720;line-height:1.2;color:var(--merch-ink)}
+.catalog-button{justify-content:space-between;width:fit-content;max-width:100%;border-radius:100vw;background:var(--merch-lime);padding:.85em 1.3em;font-size:clamp(1rem,1.35vw,1.3rem);text-decoration:none;border:1px solid transparent;transition:background .2s,transform .2s}
+.catalog-button>span{font-size:1.2em}.catalog-button:hover{background:#b8ee00;transform:translateY(-2px)}
+.catalog-link{text-decoration:underline;text-underline-offset:.25em}
+.catalog-hero-meta{padding-top:1rem}.catalog-hero-meta>p{font-size:.72rem;color:var(--merch-muted);text-align:right;padding-top:.5rem}
+.catalog-rate>div{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;border-bottom:1px solid var(--catalog-rule);padding-bottom:1rem}
+.catalog-rate>div+div{padding-top:1rem}
+.catalog-rate dt{font-weight:650;font-size:clamp(.95rem,1.3vw,1.25rem)}
+.catalog-rate dt small{display:block;font-size:.8rem;font-weight:400;margin-top:.25rem;color:var(--merch-muted)}
+.catalog-rate dd{white-space:nowrap;font:650 clamp(2rem,3.6vw,4rem)/1.1 'Merch Oswald',var(--font);letter-spacing:-.03em}
+.catalog-section{padding-block:clamp(3.25rem,6.7vw,7rem)}
+.catalog-page .catalog-lead{max-width:67ch;margin-top:1.25rem;font-size:clamp(1.03rem,1.4vw,1.35rem);line-height:1.5}
+.catalog-calculator>astro-island>div{margin-top:2rem}
+.catalog-prices{margin-top:2.5rem;border-block:1px solid var(--catalog-rule)}
+.catalog-page :is(.catalog-prices>summary,.catalog-detail>summary,.catalog-faq summary){display:flex;align-items:center;justify-content:space-between;gap:1rem;cursor:pointer;list-style:none;padding:1.25rem 0;font-weight:650;font-size:clamp(1.1rem,1.8vw,1.6rem);line-height:1.3}
+.catalog-page summary::-webkit-details-marker{display:none}
+.catalog-page :is(.catalog-prices>summary,.catalog-detail>summary,.catalog-faq summary)>span:last-child{font:400 1.7rem/1 var(--font);flex-shrink:0;transition:rotate .25s}
+.catalog-page :is(.catalog-prices,.catalog-detail,.catalog-faq details)[open]>summary>span:last-child{rotate:45deg}
+.catalog-prices .section{padding:1rem 0 2rem}.catalog-prices .wrap{padding:0}
+.catalog-prices .tpr-block{box-shadow:none;background:transparent;border-radius:0;border:0;border-top:1px solid var(--catalog-rule)}
+.catalog-page .sh-squiggle{display:none}.catalog-page .sh-accent{color:inherit;white-space:normal}
+.catalog-band{background:#eeefeb}
+.catalog-story-heading{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(2rem,7vw,8rem);align-items:end}
+.catalog-story-heading .catalog-heading{max-width:17ch}
+.catalog-feature-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1.5rem,4vw,4rem);margin-top:3.5rem}
+.catalog-feature-list article{padding-top:1.4rem;border-top:1px solid var(--catalog-rule)}
+.catalog-feature-list h3,.catalog-steps h3{font-size:clamp(1.18rem,1.7vw,1.65rem);font-weight:650;line-height:1.22}
+.catalog-feature-list p,.catalog-steps p{margin-top:.8rem;line-height:1.6;font-size:clamp(.95rem,1.1vw,1.08rem)}
+.catalog-service-crosslink{margin-top:1.5rem}
+.catalog-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;margin-bottom:2rem}
+.catalog-section-heading>p{max-width:32ch;line-height:1.5}
+.catalog-preset{border-top:1px solid var(--catalog-rule)}.catalog-preset:last-child{border-bottom:1px solid var(--catalog-rule)}
+.catalog-preset>summary{display:grid;grid-template-columns:1fr auto 24px;gap:2rem;align-items:center;padding:1.4rem 0;list-style:none;cursor:pointer}
+.catalog-preset-title{font-size:clamp(1.15rem,2.15vw,2rem);font-weight:600;line-height:1.25}
+.catalog-preset-compact{display:flex;align-items:baseline;gap:.75rem}
+.catalog-preset-compact b{font:650 clamp(1.5rem,2.4vw,2.4rem)/1.1 'Merch Oswald',var(--font)}
+.catalog-preset-compact small{color:var(--merch-muted);font-size:.85rem;white-space:nowrap}
+.catalog-toggle{font-size:1.7rem;transition:rotate .25s}.catalog-preset[open] .catalog-toggle{rotate:45deg}
+.catalog-preset-body{display:flex;align-items:center;flex-wrap:wrap;gap:1.5rem;padding:0 0 1.75rem}
+.catalog-preset-body>p:first-child{flex:1 1 40%;font-size:1.05rem;line-height:1.5}
+.catalog-preset-unit{color:var(--merch-muted);font-size:.9rem}
+.catalog-material>.catalog-heading{margin-bottom:2rem}
+.catalog-material-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(2rem,5vw,5rem);align-items:start}
+.catalog-material-photo{position:sticky;top:6rem}
+.catalog-material-photo img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;display:block}
+.catalog-page figcaption{margin-top:.7rem;font-size:.85rem;color:var(--merch-muted);line-height:1.4}
+.catalog-detail{border-top:1px solid var(--catalog-rule);scroll-margin-top:6rem}.catalog-detail:last-child{border-bottom:1px solid var(--catalog-rule)}
+.catalog-detail>p,.catalog-detail-content article>p{line-height:1.5;margin-bottom:1rem}
+.catalog-detail dl{padding-bottom:1.2rem}
+.catalog-detail dl>div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:1rem;border-top:1px solid #deded9;padding:.8rem 0;font-size:.92rem;line-height:1.45}
+.catalog-detail dt{color:var(--merch-muted)}
+.catalog-detail-content article{padding:.5rem 0 1.25rem}.catalog-detail-content article+article{border-top:1px solid var(--catalog-rule);padding-top:1.2rem}
+.catalog-detail-content h3{font-size:1.2rem;line-height:1.3;margin-bottom:.6rem}
+.catalog-detail-tag{font-size:.8rem;color:var(--merch-muted)}
+.catalog-detail>ul,.catalog-detail-content article>ul{padding:0 0 1.5rem 1.2rem;line-height:1.5}
+.catalog-detail li+li{margin-top:.55rem}
+.catalog-color-list{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;padding-block:1rem 2rem!important}
+.catalog-color-list li{display:flex;align-items:center;gap:.65rem;margin:0!important;font-size:.9rem}
+.catalog-color-list i{width:1.5rem;height:1.5rem;border-radius:50%;background:var(--color);border:1px solid #aaa;flex-shrink:0}
+.catalog-color-list small{display:block;font-size:.72rem;color:var(--merch-muted)}
+.catalog-format-list{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;padding:1rem 0 2rem!important}
+.catalog-format-list li{display:flex;flex-direction:column;gap:.25rem;margin:0!important}
+.catalog-format-list b{font-size:1.4rem}.catalog-format-list span{font-size:.85rem}
+.catalog-print-diagram{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:1rem;padding-bottom:1.5rem}
+.catalog-print-diagram svg{width:150px;height:180px}.catalog-outline{fill:#ececea;stroke:#666;stroke-width:.4}.catalog-seams{fill:none;stroke:#999;stroke-width:.3}
+.catalog-print-diagram rect{fill:#c8ff0014;stroke:#333;stroke-width:.3;stroke-dasharray:1 1}
+.catalog-print-diagram text{font:600 2.5px var(--font);fill:#111}
+.catalog-table-scroll{overflow:auto;margin-bottom:1.5rem}
+.catalog-table-scroll table{border-collapse:collapse;width:100%;font-size:.85rem}
+.catalog-table-scroll th,.catalog-table-scroll td{text-align:left;white-space:nowrap;border-bottom:1px solid var(--catalog-rule);padding:.7rem .55rem}
+.catalog-table-scroll th{font-weight:600}.catalog-table-scroll caption{text-align:left;font-weight:650;padding:.75rem 0}
+.catalog-reviews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(2rem,6vw,6rem);margin-top:2.5rem}
+.catalog-reviews figure{border-top:1px solid var(--catalog-rule);padding-top:1.5rem}
+.catalog-reviews blockquote{font-size:clamp(1.1rem,1.5vw,1.45rem);line-height:1.6}
+.catalog-reviews figcaption{margin-top:1.3rem;color:var(--merch-ink);font-weight:650}
+.catalog-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2rem;counter-reset:order;margin-top:2.5rem!important}
+.catalog-steps li{counter-increment:order;border-top:1px solid var(--catalog-rule)}
+.catalog-steps li:before{content:counter(order,decimal-leading-zero);display:block;padding:1.15rem 0 1.5rem;font:650 3.5rem/1 'Merch Oswald',var(--font)}
+.catalog-faq{margin-top:2.5rem}.catalog-faq details{border-top:1px solid var(--catalog-rule)}.catalog-faq details:last-child{border-bottom:1px solid var(--catalog-rule)}
+.catalog-faq p{max-width:85ch;line-height:1.6;padding-bottom:1.5rem}
+.catalog-contact-section{background:#eeefeb}
+.catalog-contact{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:end;gap:clamp(2rem,8vw,8rem)}
+.catalog-contact .catalog-heading{max-width:18ch}.catalog-contact .catalog-button{margin-top:1.5rem}
+.catalog-contact address{display:grid;gap:.35rem;font-style:normal;line-height:1.5;font-size:1rem}
+.catalog-contact address>a:first-child{font-size:clamp(1.4rem,2.3vw,2.4rem);font-weight:650;margin-bottom:.7rem}
+.catalog-contact address>a:last-child{margin-top:.8rem}
+.catalog-workwear .catalog-hero h1>span,.catalog-sport .catalog-hero h1>span{font-size:clamp(2.9rem,7.2vw,8rem)}
+.catalog-sublimation .catalog-hero h1>span{font-size:clamp(2.8rem,7.1vw,7.8rem)}
+.catalog-cap .catalog-stage{height:clamp(25rem,34vw,34rem)}
+.catalog-transfers .catalog-stage,.catalog-sublimation .catalog-stage{height:clamp(25rem,33vw,33rem)}
+.catalog-transfers .catalog-copy,.catalog-sublimation .catalog-copy{max-width:29%}
+@media(min-width:769px) and (max-height:850px){.catalog-stage,.catalog-cap .catalog-stage,.catalog-transfers .catalog-stage,.catalog-sublimation .catalog-stage{height:clamp(20rem,43vh,29rem)}.catalog-hero h1>span{font-size:clamp(3rem,7.5vw,8rem)}}
+@media(max-width:64rem){.catalog-copy{max-width:31%;gap:1rem}.catalog-copy p{font-size:clamp(1.1rem,2.15vw,1.6rem)}.catalog-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-preset-body{gap:1rem}.catalog-section-heading{align-items:start;flex-direction:column;gap:1rem}.catalog-material-grid{gap:2rem}.catalog-contact{gap:2rem}}
+@media(max-width:48rem){
+ .catalog-crumbs{font-size:.75rem;padding-block:.6rem 1rem}.catalog-heading-wrap{padding-bottom:1.1rem}
+ .catalog-hero h1>span,.catalog-workwear .catalog-hero h1>span,.catalog-sport .catalog-hero h1>span,.catalog-sublimation .catalog-hero h1>span{font-size:clamp(2.7rem,9.3vw,5.3rem);line-height:1.06}
+ .catalog-hero h1 small{font-size:1.15rem;margin-top:.4rem}
+ .catalog-stage,.catalog-cap .catalog-stage,.catalog-transfers .catalog-stage,.catalog-sublimation .catalog-stage{height:auto;display:flex;flex-direction:column;background:#eeefeb}
+ .catalog-hero-picture{position:relative;inset:auto;z-index:auto;aspect-ratio:1.3;width:100%}
+ .catalog-hero-picture img{display:block;object-fit:cover;object-position:center}
+ .catalog-stage-inner{height:auto;display:block;order:-1}.catalog-copy,.catalog-transfers .catalog-copy,.catalog-sublimation .catalog-copy{max-width:none;padding-block:1.4rem 1.7rem;gap:1rem}
+ .catalog-copy p{max-width:40ch;font-size:clamp(1.15rem,3vw,1.5rem);line-height:1.3}
+ .catalog-hero-meta>p{text-align:left}.catalog-rate dt small{font-size:.73rem;max-width:24ch}.catalog-rate dd{font-size:2rem}
+ .catalog-page .catalog-heading{font-size:clamp(2.45rem,7.5vw,4.5rem)}
+ .catalog-story-heading{grid-template-columns:1fr;gap:.5rem}.catalog-story-heading .catalog-heading{max-width:21ch}
+ .catalog-feature-list{grid-template-columns:1fr;gap:1.5rem;margin-top:2rem}.catalog-feature-list article{display:grid;grid-template-columns:1fr 1.2fr;gap:1rem}.catalog-feature-list p{margin:0;font-size:.92rem}
+ .catalog-material-grid{grid-template-columns:1fr;gap:1.5rem}.catalog-material-photo{position:static}.catalog-material-photo img{aspect-ratio:5/4;object-position:center 43%}
+ .catalog-color-list{grid-template-columns:repeat(3,minmax(0,1fr))}.catalog-print-diagram{grid-template-columns:150px 1fr}
+ .catalog-contact{grid-template-columns:1fr;gap:3rem}.catalog-contact .catalog-heading{max-width:20ch}
+ .catalog-preset>summary{gap:1rem;grid-template-columns:minmax(0,1fr) auto 18px}.catalog-preset-compact{flex-direction:column;gap:.3rem}.catalog-preset-compact b{font-size:1.5rem}
+ .catalog-preset-title{font-size:1.1rem}.catalog-preset-body{display:grid;grid-template-columns:1fr auto}.catalog-preset-body>p:first-child{grid-column:1/-1}.catalog-preset-body .catalog-button{font-size:.85rem}
+ .catalog-reviews{grid-template-columns:1fr;gap:2rem}.catalog-reviews blockquote{font-size:1.12rem}.catalog-faq summary{font-size:1.05rem}.catalog-faq p{font-size:.95rem}
+}
+@media(max-width:28rem){.catalog-feature-list article{grid-template-columns:1fr;gap:.55rem}.catalog-feature-list h3{font-size:1.3rem}.catalog-color-list{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-steps{gap:1.5rem}.catalog-steps h3{font-size:1.08rem}.catalog-steps p{font-size:.9rem}.catalog-detail dl>div{grid-template-columns:1fr;gap:.3rem}.catalog-preset-body{grid-template-columns:1fr}.catalog-preset-body .catalog-button{font-size:.95rem}.catalog-print-diagram{grid-template-columns:1fr}.catalog-print-diagram svg{margin:auto}}
+@media(min-width:37.5rem) and (max-width:48rem){.catalog-hero-picture{aspect-ratio:1.85}.catalog-copy{grid-template-columns:1fr auto;align-items:center;max-width:none}.catalog-copy p{max-width:34ch}}
+@media(max-width:26rem){
+ .catalog-sublimation .catalog-hero h1>span{font-size:clamp(1.8rem,10.7vw,2.7rem)}
+}
+@media(prefers-reduced-motion:reduce){.catalog-button,.catalog-toggle{transition:none}.catalog-button:hover{transform:none}}

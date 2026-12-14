@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Статистика просмотров</title>
+</head>
+<body>
+  <script>
+    let activeCounter;
+    const goals = new Set(['order_success', 'phone_click', 'telegram_click', 'max_click', 'calc_start', 'editor_start', 'estimate_add', 'estimate_repeat', 'estimate_share', 'order_open', 'order_start', 'order_submit', 'order_error']);
+    const sources = new Set(['yandex', 'google', 'yandex_maps', '2gis', 'vk', 'telegram', 'max', 'avito', 'direct_ads', 'qr', 'share', 'other']);
+    function receive(event) {
+      if (window.parent === window || event.source !== window.parent || event.origin !== location.origin) return;
+      const { type, page, counter } = event.data ?? {};
+      if (type === 'analytics:goal') {
+        if (activeCounter && goals.has(event.data.goal)) window.ym(activeCounter, 'reachGoal', event.data.goal);
+        return;
+      }
+      if (activeCounter) return;
+      if (type !== 'analytics:view' || typeof page !== 'string' || !Number.isSafeInteger(counter)) return;
+      const url = new URL(page, location.origin);
+      if (url.origin !== location.origin || url.search || url.hash) return;
+      activeCounter = counter;
+
+      window.ym = function () { (window.ym.a ||= []).push(arguments); };
+      window.ym.l = Date.now();
+      window.ym(counter, 'init', {
+        defer: true,
+        webvisor: false,
+        clickmap: false,
+        trackLinks: false,
+        trackHash: false,
+        accurateTrackBounce: false,
+        ecommerce: false,
+        disableYtm: true,
+        sendTitle: false,
+      });
+      const source = event.data.source;
+      const options = { referer: '', title: '' };
+      if (sources.has(source)) options.params = { entry_source: source };
+      window.ym(counter, 'hit', url.href, options);
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.referrerPolicy = 'no-referrer';
+      tag.src = 'https://mc.yandex.ru/metrika/tag.js';
+      document.head.append(tag);
+    }
+
+    window.addEventListener('message', receive);
+  </script>
+</body>
+</html>

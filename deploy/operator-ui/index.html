@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#171717">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Диалоги · Мастерская сувениров</title>
+  <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <img class="wordmark" src="./brand/logo-white.svg" width="136" height="36" alt="Мастерская сувениров">
+    <span>Кабинет Павла</span>
+    <button id="logout" type="button" class="secondary" hidden>Выйти</button>
+  </header>
+  <p id="entry-status" class="notice" role="status">Открываем кабинет…</p>
+  <form id="login-form" method="post" action="./api/login" hidden>
+    <h1>Вход в кабинет</h1>
+    <label for="username">Логин</label>
+    <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">Пароль</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button id="login-submit" type="submit">Войти</button>
+    <p id="login-status" role="status"></p>
+  </form>
+  <main id="workspace" hidden>
+    <section class="inbox" aria-labelledby="inbox-heading">
+      <header class="panel-head"><h1 id="inbox-heading" tabindex="-1">Диалоги</h1></header>
+      <div class="push-settings"><button id="push-toggle" type="button" class="secondary" disabled>Включить уведомления</button><button id="sound-toggle" type="button" class="secondary" aria-pressed="false">Звук</button><span id="push-status" role="status"></span><span id="sound-status" role="status"></span></div>
+      <p id="list-status" class="notice" role="status">Загружаем диалоги…</p>
+      <ul id="dialogs" aria-label="Список диалогов"></ul>
+    </section>
+    <section class="detail" aria-labelledby="dialog-heading">
+      <header class="panel-head">
+        <button id="back" class="secondary" type="button">← Диалоги</button>
+        <h2 id="dialog-heading" tabindex="-1">Выберите диалог</h2>
+        <button id="resolve" class="secondary" type="button" hidden>Решено</button>
+      </header>
+      <p id="resolve-status" class="notice" role="status"></p>
+      <p id="thread-status" class="notice" role="status"></p>
+      <div id="messages" role="log" aria-label="Сообщения диалога" aria-relevant="additions" tabindex="0"></div>
+      <p id="client-typing" class="notice" role="status"></p>
+      <form id="composer" autocomplete="off" hidden>
+        <div class="compose-tools">
+          <label for="reply">Ваш ответ</label>
+          <select id="reply-template" aria-label="Вставить шаблон ответа">
+            <option value="">Шаблоны ответа</option>
+            <option value="Здравствуйте! Подскажите, пожалуйста, что хотите заказать и в каком количестве?">Уточнить заказ</option>
+            <option value="Пришлите, пожалуйста, изображение или макет и укажите желаемый размер нанесения.">Запросить макет</option>
+            <option value="Спасибо! Уточню детали и вернусь с ответом.">Уточнить детали</option>
+          </select>
+        </div>
+        <textarea id="reply" rows="2" maxlength="1500" required></textarea>
+        <div class="compose-actions">
+          <span id="send-status" role="status"></span>
+          <button type="submit" id="send" disabled>Отправить</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <dialog id="photo-viewer" aria-labelledby="photo-title">
+    <div class="photo-toolbar">
+      <h2 id="photo-title">Фото посетителя</h2>
+      <button id="photo-close" class="secondary" type="button" autofocus><span aria-hidden="true">×</span> Закрыть</button>
+    </div>
+    <div class="photo-stage">
+      <img id="photo-full" alt="Фотография из переписки">
+      <p id="photo-error" role="status" hidden>Не удалось загрузить фото. Закройте его и попробуйте ещё раз.</p>
+    </div>
+  </dialog>
+  <noscript>Для работы с диалогами включите JavaScript в браузере.</noscript>
+</body>
+</html>

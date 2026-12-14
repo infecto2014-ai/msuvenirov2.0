@@ -1,4 +1,5 @@
 // JSON-LD builders. Every page links to the same LocalBusiness by @id.
+import { DELIVERY_NOTE } from '@/data/pricing';
 import { site } from '@/data/site';
 import type { Faq } from '@/data/types';
 
@@ -6,17 +7,22 @@ export const BUSINESS_ID = `${site.url}/#business`;
 
 export const localBusiness = () => ({
   '@context': 'https://schema.org',
-  '@type': ['LocalBusiness', 'Store'],
+  '@type': ['Organization', 'LocalBusiness', 'Store'],
   '@id': BUSINESS_ID,
   name: site.name,
   url: `${site.url}/`,
   image: `${site.url}/og-image.jpg`,
   logo: `${site.url}/favicon-512.png`,
-  telephone: '+79521142350',
+  telephone: site.phoneHref.slice(4),
   email: site.email,
   priceRange: '₽₽',
   paymentAccepted: 'Наличные, банковская карта, оплата по QR-коду, безналичный расчёт',
   currenciesAccepted: 'RUB',
+  // The terms differ for personal designs and standard purchases.
+  hasMerchantReturnPolicy: {
+    '@type': 'MerchantReturnPolicy',
+    merchantReturnLink: `${site.url}/public-offer`,
+  },
   foundingDate: String(site.founded),
   address: {
     '@type': 'PostalAddress',
@@ -30,10 +36,11 @@ export const localBusiness = () => ({
     {
       '@type': 'OpeningHoursSpecification',
       dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-      opens: '10:00',
-      closes: '20:00',
+      opens: site.opens,
+      closes: site.closes,
     },
   ],
+  areaServed: { '@type': 'City', name: site.address.city },
   hasMap: site.yandexMapsOrg,
   sameAs: [site.social.vk, site.social.telegram, site.yandexMapsOrg, site.twoGis, site.avito],
 });
@@ -65,20 +72,77 @@ export const faqPage = (faq: Faq[]) => ({
   mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
 });
 
-export const service = (args: { name: string; description: string; url: string; lowPrice: number; highPrice?: number; offerCount?: number }) => ({
+type PageDetails = { name: string; description: string; url: string };
+
+export type ProductFacts = {
+  brand?: string;
+  availability?: 'InStock' | 'OutOfStock' | 'LimitedAvailability' | 'PreOrder' | 'BackOrder';
+};
+type ProductDetails = PageDetails & ProductFacts & { image: string; price: number; qty?: number };
+
+export function productSchema({ name, description, url, image, price, qty = 1, brand, availability }: ProductDetails) {
+  if (!Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(qty) || qty < 1) {
+    throw new Error('Проверьте цену и тираж для ' + name);
+  }
+  const canonical = new URL(url, site.url);
+  if (canonical.origin !== site.url || canonical.href !== site.url + canonical.pathname ||
+      canonical.pathname.endsWith('/') || canonical.pathname.endsWith('.html') ||
+      (url !== canonical.pathname && url !== canonical.href)) {
+    throw new Error('Нужен канонический URL товара: ' + url);
+  }
+  const offers = {
+    '@type': 'Offer',
+    '@id': canonical.href + '#offer',
+    name: qty > 1 ? name + ', ' + qty + ' шт.' : name,
+    url: canonical.href,
+    price,
+    priceCurrency: 'RUB',
+    seller: { '@id': BUSINESS_ID },
+    ...(availability ? { availability: 'https://schema.org/' + availability } : {}),
+    // A variable city-only rate cannot be represented as a fixed shipping rate for RU.
+    description: DELIVERY_NOTE,
+    availableDeliveryMethod: ['https://schema.org/OnSitePickup', 'https://schema.org/ParcelService'],
+    availableAtOrFrom: { '@id': BUSINESS_ID },
+  };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    '@id': offers.url + '#product',
+    ...(brand?.trim() ? { brand: { '@type': 'Brand', name: brand.trim() } } : {}),
+    name: offers.name,
+    ...(qty > 1 ? { additionalProperty: {
+      '@type': 'PropertyValue', name: 'Тираж', value: qty, unitCode: 'H87', unitText: 'шт.',
+    } } : {}),
+    description,
+    url: offers.url,
+    image: new URL(image, site.url).href,
+    offers,
+  };
+}
+
+// Unit rates and volume discounts are not standalone, orderable offers.
+export const localService = (args: PageDetails & { image: string; serviceType?: string }) => ({
   '@context': 'https://schema.org',
   '@type': 'Service',
+  '@id': site.url + args.url + '#service',
   name: args.name,
+  serviceType: args.serviceType ?? args.name,
   description: args.description,
-  url: `${site.url}${args.url}`,
+  image: new URL(args.image, site.url).href,
+  url: site.url + args.url,
   areaServed: { '@type': 'City', name: site.address.city },
   provider: { '@id': BUSINESS_ID },
-  offers: {
-    '@type': 'AggregateOffer',
-    priceCurrency: 'RUB',
-    lowPrice: args.lowPrice,
-    ...(args.highPrice ? { highPrice: args.highPrice } : {}),
-    ...(args.offerCount ? { offerCount: args.offerCount } : {}),
-    availability: 'https://schema.org/InStock',
-  },
 });
+
+export function pageSchema(page: PageDetails & { image: string }, entities: object[]) {
+  const typed = entities as { '@type'?: string; '@id'?: string }[];
+  const specialized = typed.find(e => ['AboutPage', 'CollectionPage'].includes(e['@type'] ?? ''));
+  const subject = typed.find(e => e['@type'] === 'Product') ?? typed.find(e => e['@type'] === 'Service');
+  return [{
+    '@context': 'https://schema.org', '@type': 'WebPage',
+    '@id': page.url + '#webpage', ...page, inLanguage: 'ru-RU',
+    isPartOf: { '@id': site.url + '/#website' },
+    ...(subject ? { mainEntity: { '@id': subject['@id'] } } : {}),
+    ...specialized,
+  }, ...entities.filter(e => e !== specialized)];
+}

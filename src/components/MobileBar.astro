@@ -1,52 +1,46 @@
 ---
-import Icon from './Icon.astro';
+// Bottom bar on phones and tablets (≤ 900px): «Позвонить» and «Заявка» always at hand.
 import { site } from '@/data/site';
+import Button from './ui/Button.astro';
 ---
 
-<nav class="mbar" aria-label="Быстрые действия">
-  <a href={site.phoneHref}><Icon name="phone" /><span>Позвонить</span></a>
-  <button type="button" data-chat><Icon name="chat" /><span>Чат</span></button>
-  <a href="/price"><Icon name="calc" /><span>Цена</span></a>
-  <button type="button" data-order class="mbar-cta"><Icon name="upload" /><span>Заявка</span></button>
-</nav>
+<div class="mbar">
+  <Button href={site.phoneHref} variant="ghost" icon="phone" class="mbar-btn">Позвонить</Button>
+  <Button href={site.phoneHref} data-order="" data-estimate-order="Заявка" class="mbar-btn">
+    Заявка<span class="est-count" data-estimate-count aria-hidden="true" hidden>0</span>
+  </Button>
+</div>
 
 <style>
   .mbar {
     display: none;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 900px) {
     .mbar {
       position: fixed;
-      left: 8px;
-      right: 8px;
-      bottom: calc(8px + env(safe-area-inset-bottom));
-      z-index: 45;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      padding: 6px;
-      border-radius: 24px;
-      background: var(--ink);
-      box-shadow: 0 16px 30px -12px rgba(22, 20, 27, 0.6);
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s-2);
+      padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.94);
+      -webkit-backdrop-filter: saturate(1.4) blur(14px);
+      backdrop-filter: saturate(1.4) blur(14px);
+      border-top: 1px solid var(--line);
+      box-shadow: 0 -6px 24px rgba(11, 26, 63, 0.06);
     }
-    .mbar a,
-    .mbar button {
-      display: grid;
-      justify-items: center;
-      gap: 2px;
-      padding: 8px 2px;
-      border: 0;
-      border-radius: 18px;
-      background: none;
-      color: var(--paper);
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
+    .mbar :global(.mbar-btn) {
+      min-height: 52px;
+      padding-inline: 12px;
     }
-    .mbar .mbar-cta {
-      background: var(--red);
-      color: #fff;
+    :global(body) {
+      padding-bottom: calc(var(--mobilebar-h) + env(safe-area-inset-bottom));
+    }
+    :global(html) {
+      scroll-padding-bottom: calc(var(--mobilebar-h) + var(--s-4));
     }
   }
 </style>

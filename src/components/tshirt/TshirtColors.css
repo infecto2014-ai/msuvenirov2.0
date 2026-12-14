@@ -1,0 +1,167 @@
+.tshirt-colors-basic,
+.tshirt-colors-option,
+.tshirt-colors-trigger,
+.tshirt-colors-trigger-end,
+.tshirt-colors-selected {
+  display: flex;
+  align-items: center;
+}
+
+.tshirt-colors-basic { flex-wrap: wrap; column-gap: .65rem; }
+
+.tc .tshirt-colors-option,
+.tc .tshirt-colors-trigger {
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--merch-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tc .tshirt-colors-option {
+  justify-content: flex-start;
+  gap: .45rem;
+  padding: .25rem .2rem;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  text-align: start;
+}
+
+.tc .tshirt-colors-option[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: .28em;
+  text-decoration-thickness: 2px;
+}
+
+.tshirt-colors-dot {
+  flex: 0 0 auto;
+  inline-size: .88rem;
+  block-size: .88rem;
+  border: 1px solid rgb(17 17 17 / 24%);
+  border-radius: 50%;
+  transition: box-shadow var(--t-fast) ease;
+}
+
+.tshirt-colors-option[aria-pressed="true"] .tshirt-colors-dot,
+.tshirt-colors-selected .tshirt-colors-dot {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--merch-ink);
+}
+
+.tshirt-colors-basic-min,
+.tshirt-colors-selected {
+  color: var(--tc-muted, #555);
+  font-size: .875rem;
+}
+
+.tc .tshirt-colors-trigger {
+  justify-content: space-between;
+  inline-size: 100%;
+  gap: .45rem;
+  padding: .45rem .2rem;
+  border-block-start: 1px solid var(--tc-line, #cdcdcd);
+  text-align: start;
+}
+
+.tshirt-colors-trigger-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .65rem;
+  line-height: 1.25;
+}
+
+.tshirt-colors-trigger strong { font-size: .94rem; }
+.tshirt-colors-trigger:hover strong { text-decoration: underline; }
+.tshirt-colors-trigger-end { gap: .55rem; }
+.tshirt-colors-selected { gap: .4rem; }
+
+.tshirt-colors-min {
+  padding: .2rem .5rem;
+  border-radius: var(--radius-pill);
+  background: var(--merch-lime);
+  color: #171916;
+  font-size: .875rem;
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+.tshirt-colors-chevron {
+  flex: 0 0 auto;
+  inline-size: .48rem;
+  block-size: .48rem;
+  margin-inline-end: .15rem;
+  border-inline-end: 1.5px solid;
+  border-block-end: 1.5px solid;
+  transform: translateY(-22%) rotate(45deg);
+  transition: transform var(--t-fast) var(--ease-out);
+}
+
+.tshirt-colors-trigger:has(+ :popover-open) .tshirt-colors-chevron {
+  transform: translateY(22%) rotate(225deg);
+}
+
+.tshirt-colors-panel {
+  position: fixed;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: .7rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--tc-line, #cdcdcd);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--merch-ink);
+  box-shadow: 0 .55rem 1.45rem rgb(17 17 17 / 15%);
+  opacity: 0;
+  scale: .97;
+  transform-origin: center top;
+  transition: opacity var(--t-fast) var(--ease-out), scale var(--t-fast) var(--ease-out),
+    overlay var(--t-fast) allow-discrete, display var(--t-fast) allow-discrete;
+}
+
+.tshirt-colors-panel[data-direction='up'] { transform-origin: center bottom; }
+
+.tshirt-colors-panel:popover-open[data-placed] {
+  opacity: 1;
+  scale: 1;
+}
+
+@starting-style {
+  .tshirt-colors-panel:popover-open[data-placed] { opacity: 0; scale: .97; }
+}
+
+.tshirt-colors-panel:not(:popover-open) { pointer-events: none; }
+
+.tshirt-colors-panel p {
+  margin: 0 0 .35rem;
+  padding: .05rem .3rem .55rem;
+  border-block-end: 1px solid var(--tc-line, #cdcdcd);
+  font-size: .875rem;
+  line-height: 1.35;
+}
+
+.tshirt-colors-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0 .35rem;
+}
+
+.tc .tshirt-colors-options .tshirt-colors-option { padding-inline: .35rem; }
+
+
+@media (max-width: 42.999rem) {
+  .tc .tshirt-colors-trigger { min-block-size: var(--tc-palette-trigger); }
+  .tshirt-colors-trigger-label {
+    display: grid;
+    grid-template-rows: repeat(2, 1.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tshirt-colors-panel { scale: none; transition: none; }
+  .tshirt-colors-dot,
+  .tshirt-colors-chevron { transition: none; }
+}

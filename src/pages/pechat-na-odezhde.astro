@@ -1,0 +1,229 @@
+---
+import CatalogFaq from '@/components/CatalogFaq.astro';
+import CatalogContact from '@/components/CatalogContact.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import RelatedProducts from '@/components/RelatedProducts.astro';
+import ConceptHeader from '@/components/home-concept/ConceptHeader.astro';
+import MerchFooter from '@/components/home-concept/MerchFooter.astro';
+import ClothingCalculator from '@/components/garment/ClothingCalculator';
+import { tshirtPhotos } from '@/lib/tshirt-preview';
+import { polo } from '@/data/garments/polo';
+import { hoodie } from '@/data/garments/hoodie';
+import { cap } from '@/data/garments/cap';
+import { shopper } from '@/data/garments/shopper';
+import { workwear } from '@/data/garments/workwear';
+import { sport } from '@/data/garments/sport';
+import { OWN_PRINT_NOTE } from '@/data/pricing';
+import { services } from '@/data/services';
+import { serviceNav, site } from '@/data/site';
+import { breadcrumbs, faqPage } from '@/lib/schema';
+import '@/styles/merch-home.css';
+
+const path = '/pechat-na-odezhde';
+const section = serviceNav.flatMap(group => group.links).find(link => link.href === path)!;
+const trail = [{ name: 'Главная', href: '/' }, { name: section.label, href: path }];
+const description = 'Печать на одежде в Калининграде. Можно принести свою вещь или выбрать нашу. По согласованию напечатаем до 10 изделий в день заказа.';
+const { faq } = services.find(service => service.slug === path)!;
+const artworks: Record<string, { file: string; text: string; pivotX: number; pivotY: number }> = {
+  '/pechat-na-futbolkah': { file: 'tshirt', pivotX: 300, pivotY: 10, text: 'Напечатаем фото или надпись на взрослой или детской футболке. Можно принести свою.' },
+  '/pechat-na-polo': { file: 'polo', pivotX: 300, pivotY: 10, text: 'Классическое поло из пике с логотипом на груди или спине.' },
+  '/pechat-na-hudi': { file: 'hoodie', pivotX: 300, pivotY: 10, text: 'На груди и спине поместится рисунок до А3. Размер надписи на рукаве зависит от кроя худи.' },
+  '/pechat-na-shopperah': { file: 'shopper', pivotX: 300, pivotY: 10, text: 'На хлопковой сумке и светлом шоппере для сублимации можно напечатать разные рисунки с двух сторон.' },
+  '/pechat-na-kepkah': { file: 'cap', pivotX: 300, pivotY: 10, text: 'Небольшой логотип поместится на передней панели бейсболки. Имя или дату можно разместить сбоку или над застёжкой.' },
+  '/pechat-na-specodezhde': { file: 'workwear', pivotX: 300, pivotY: 10, text: 'Логотипы и надписи на рабочей одежде и униформе. Печатаем на ваших вещах или помогаем подобрать одежду для команды.' },
+  '/pechat-na-sportivnoy-forme': { file: 'jersey', pivotX: 300, pivotY: 10, text: 'Нанесём эмблему клуба на форму. Фамилии и номера игроков можно прислать одним списком.' },
+};
+const garments = section.children!.map(({ href, label }) => ({ href, label, ...artworks[href] }));
+const garmentPages = [
+  ['polo', polo], ['hoodie', hoodie], ['shopper', shopper], ['cap', cap], ['workwear', workwear], ['sport', sport],
+] as const;
+const groups = garmentPages.map(([kind, page]) => ({
+  kind,
+  label: page.crumbs[page.crumbs.length - 1].label,
+  category: page.calc.category,
+  tiles: page.calc.tiles,
+}));
+const photos = await tshirtPhotos();
+---
+<BaseLayout relatedAfterCalculator title="Печать на одежде в Калининграде — Мастерская сувениров" {description} {path} shareImage="/img/catalog/hoodie-hero.webp"
+  schema={[breadcrumbs(trail), faqPage(faq), {
+    '@context': 'https://schema.org', '@type': 'CollectionPage', name: section.label,
+    mainEntity: { '@type': 'ItemList', itemListElement: garments.map(({ href, label }, index) => ({
+      '@type': 'ListItem', name: label, position: index + 1, url: site.url + href,
+    })) },
+  }]} homeConcept>
+  <link slot="head" rel="preload" href="/editor-module/src/fonts/oswald-ui.woff2" as="font" type="font/woff2" crossorigin />
+  <ConceptHeader slot="header" />
+  <section class="showroom" aria-labelledby="rail-title">
+    <div class="rail-wrap">
+      <header class="heading">
+        <h1 class="display" id="rail-title">{section.label}</h1>
+        <p id="choose-product">Выберите изделие</p>
+      </header>
+      <nav class="rail" aria-labelledby="choose-product">
+        <div class="tubes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <ul class="pieces" role="list">
+          {garments.map(({ href, label, file, pivotX, pivotY }) => (
+            <li>
+              <a class="piece" href={href} style={`--hook-x:${pivotX / 600 * 100}%;--hook-y:${pivotY / 840 * 100}%`}>
+                <span class="garment-frame">
+                  <img src={`/img/clothing-rail/${file}.webp`} width="600" height="840" alt="" draggable="false" />
+                </span>
+                <span class="label">{label} <span class="label-arrow" aria-hidden="true">↗</span></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  </section>
+  <section class="rail-wrap clothing-quote" id="clothing-quote" aria-labelledby="clothing-quote-title">
+    <h2 class="display" id="clothing-quote-title">Рассчитать печать</h2>
+    <ClothingCalculator client:visible {groups} {...photos} />
+    <noscript><style is:inline>.clothing-calculator{display:none}</style><p>Выберите изделие на витрине выше, чтобы посмотреть цены на его странице.</p></noscript>
+  </section>
+  <RelatedProducts {path} />
+  <section class="rail-wrap guide" aria-labelledby="guide-title">
+    <h2 class="display" id="guide-title">Как заказать печать на одежде</h2>
+    <div class="notes">
+      <article>
+        <h3>Что можно напечатать</h3>
+        <p>На футболку или худи можно нанести рисунок, на шоппер или бейсболку — надпись. Для рабочей одежды часто выбирают логотип на груди или спине, а для спортивной формы — фамилию и номер игрока.</p>
+        <details>
+          <summary>Подробнее об изделиях</summary>
+          <dl>{garments.map(({ href, label, text }) => <div><dt><a href={href}>{label}</a></dt><dd>{text}</dd></div>)}</dl>
+        </details>
+      </article>
+      <article><h3>От чего зависит цена</h3><p>Выберите изделие и укажите тираж, размер принта и место печати. {OWN_PRINT_NOTE}</p></article>
+      <article><h3>Нужно напечатать сегодня?</h3><p>Если заказ срочный, можем напечатать принт на партии до 10 предметов одежды в день заказа. Пришлите макет и укажите, к какому часу нужны вещи. Подтвердим время самовывоза из мастерской по адресу {site.address.street}, {site.address.place}.</p>
+        <a href={site.phoneHref} data-order="Печать на одежде">Обсудить заказ</a>
+      </article>
+    </div>
+  </section>
+  <CatalogFaq title="Вопросы о печати" {faq} />
+  <CatalogContact headingId="own-title" title="Есть своя вещь?" copy="Пришлите фото одежды и рисунок. Подскажем, где разместить принт, и рассчитаем печать на вашей вещи." product="Печать на своей вещи" action="Обсудить заказ" />
+  <MerchFooter slot="footer" />
+</BaseLayout>
+
+<style>
+  .clothing-quote { padding-block: clamp(2rem, 5vw, 4rem); }
+  .clothing-quote h2 { margin-bottom: 1.25rem; }
+  .clothing-quote :global(.clothing-calculator > .calc-picker) { max-width: 24rem; margin-bottom: 1rem; }
+  .clothing-quote :global(#tc-title) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Preserve the width and baseline of the Cyrillic headings while Oswald loads. */
+  @font-face {
+    font-family: 'Rail Oswald Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+    font-weight: 700;
+    size-adjust: 83%;
+    ascent-override: 144%;
+    descent-override: 35%;
+    line-gap-override: 0%;
+  }
+  .rail-wrap { width: min(100%, var(--layout-max)); margin-inline: auto; padding-inline: clamp(1.125rem, 4.2vw, 4.75rem); }
+  .showroom {
+    position: relative; isolation: isolate; color: #11110f;
+    --floor: calc(clamp(2.1rem, 4.3vw, 4.8rem) + clamp(1.85rem, 2.7vw, 2.75rem));
+    background: radial-gradient(ellipse at 23% 9%, #e9e9e6, #d8d8d5 53%, #bdbebb 100%);
+  }
+  .showroom::before {
+    content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: var(--floor);
+    box-shadow: 0 -3px 9px rgb(41 43 42 / .13);
+    background:
+      linear-gradient(to bottom, rgb(45 47 46 / .29), rgb(65 67 66 / .12) 3px, transparent 15px),
+      linear-gradient(165deg, #c1c2bf, #b3b4b1 64%, #a9aaa8);
+  }
+  .showroom::after {
+    content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .065;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='176'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23888' filter='url(%23n)' d='M0 0h176v176H0z'/%3E%3C/svg%3E");
+  }
+  .display { width: fit-content; max-width: calc(100% - .28em); font: 700 clamp(2rem, 4.5vw, 4.8rem)/1.04 'Merch Oswald', 'Rail Oswald Fallback', var(--font); letter-spacing: -.045em; text-transform: uppercase; font-style: italic; font-synthesis: style; }
+  .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .65rem 1.5rem; padding: clamp(2rem, 4.4vw, 4.75rem) 0 clamp(2.3rem, 4.1vw, 4.5rem); }
+  .heading h1 { font-size: clamp(2.1rem, 9.6vw, 4.15rem); }
+  .heading p { font-size: clamp(1.05rem, 1.8vw, 1.875rem); font-weight: 540; letter-spacing: -.04em; }
+  .rail {
+    --columns: 2; --row-gap: clamp(2.5rem, 4vw, 4rem);
+    --frame-width: calc(100cqi / var(--columns));
+    --tube: max(7px, var(--frame-width) * .044);
+    --tube-top: calc(var(--frame-width) * 14 / 600);
+    container-type: inline-size; position: relative; padding-bottom: clamp(2.1rem, 4.3vw, 4.8rem);
+  }
+  .pieces, .tubes { display: grid; grid-auto-rows: 1fr; row-gap: var(--row-gap); }
+  .pieces { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); position: relative; }
+  .pieces li { min-width: 0; }
+  .piece { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: inherit; }
+  /* All six hooks open to the left. The stationary notch hides the far wire exactly where it passes behind the tube. */
+  .garment-frame {
+    position: relative; display: block; width: var(--frame-width); pointer-events: none;
+    --far-edge: calc(var(--tube-top) + .65px);
+    clip-path: polygon(-10% -5%, 110% -5%, 110% 105%, -10% 105%, -10% calc(var(--tube-top) + var(--tube)), 50% calc(var(--tube-top) + var(--tube)), 50% var(--far-edge), -10% var(--far-edge));
+  }
+  .garment-frame::before {
+    content: ''; position: absolute; left: var(--wire-x, 53.4%); top: var(--tube-top);
+    width: 1.5%; height: var(--tube); border-radius: 50%;
+    background: linear-gradient(180deg, rgb(35 36 35 / .39), rgb(35 36 35 / .13) 75%, transparent);
+    filter: blur(.7px); transform: rotate(-6deg);
+  }
+  .piece[href$="shopperah"] { --wire-x: 52%; }
+  .piece[href$="kepkah"] { --wire-x: 52.6%; }
+  .piece img { display: block; width: 100%; height: auto; user-select: none; filter: drop-shadow(2px 5px 4px rgb(39 40 38 / .16)); transform-origin: var(--hook-x) var(--hook-y); }
+  .label { position: relative; display: block; padding: .13em .04em; margin-top: clamp(.25rem, .6vw, .75rem); max-width: 100%; font-size: clamp(.975rem, 1.4vw, 1.55rem); font-weight: 660; letter-spacing: -.045em; line-height: 1.22; text-align: center; }
+  .label-arrow { font-size: .84em; white-space: nowrap; }
+  .label::after { content: ''; position: absolute; inset: auto 0 0; height: .16em; background: var(--merch-lime); transform: scaleX(0); transform-origin: left; }
+  .piece:focus-visible { outline: 3px solid #232321; outline-offset: 3px; border-radius: 3px; }
+  .piece:focus-visible .label::after { transform: scaleX(1); }
+  .tubes { position: absolute; inset: 0 0 clamp(2.1rem, 4.3vw, 4.8rem); pointer-events: none; }
+  .tubes i {
+    position: relative; display: block; height: var(--tube); margin-inline: -.25rem;
+    margin-top: var(--tube-top);
+    border-radius: 99px;
+    background: linear-gradient(180deg, #767976, #c3c6c3 12%, #f6f7f5 25%, #e7e9e7 36%, #abb0ad 51%, #777c79 65%, #a4a9a6 81%, #c3c6c3 88%, #666b68);
+    box-shadow: 1px .55rem .7rem -.28rem rgb(43 46 44 / .33);
+  }
+  .tubes i::before, .tubes i::after {
+    content: ''; position: absolute; top: 50%; width: calc(var(--tube) * 1.02); height: calc(var(--tube) * 1.75);
+    border: 1px solid #85847d; border-radius: 45%; transform: translateY(-50%);
+    background: linear-gradient(90deg, #aaa9a1, #f5f4eb 24%, #a4a49c 48%, #595b58 72%, #dddcd3 94%);
+    box-shadow: 1px 3px 4px rgb(59 54 45 / .26);
+  }
+  .tubes i::before { left: -.2rem; }
+  .tubes i::after { right: -.2rem; }
+  .order-link { display: inline-flex; gap: .4em; align-items: center; min-height: 44px; color: var(--merch-lime); font-size: clamp(1.25rem, 2.45vw, 2.65rem); font-weight: 650; line-height: 1.1; letter-spacing: -.045em; text-decoration: none; }
+  .order-link:focus-visible { outline-color: var(--merch-lime); }
+  .order-link:hover, .order-link:focus-visible { text-decoration: underline; }
+  .guide { padding-block: clamp(3.2rem, 6vw, 6rem); }
+  .notes { display: grid; gap: 1.8rem; margin-top: clamp(1.75rem, 3vw, 3rem); }
+  .notes article { border-top: 1px solid #b5b5ad; padding-top: 1.05rem; }
+  .notes h3 { font-size: clamp(1.22rem, 1.6vw, 1.65rem); }
+  .notes p, .notes dd { margin-block: .65rem; color: var(--merch-muted); }
+  .notes summary { display: inline-block; text-decoration: underline; text-underline-offset: .2em; }
+  .notes summary::after { content: ' +'; }
+  .notes details[open] summary::after { content: ' −'; }
+  .notes dl div { margin-top: 1rem; }
+  .notes dt { font-weight: 650; }
+  @media (min-width: 39rem) {
+    .rail { --columns: 3; }
+    .heading h1 { font-size: clamp(3rem, 7.85vw, 8.3rem); }
+    .tubes i:nth-child(4) { display: none; }
+  }
+  @media (min-width: 57rem) {
+    .rail { --columns: 7; }
+    .tubes i:nth-child(n+2) { display: none; }
+    .notes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3.5rem); }
+  }
+  @media (min-width: 1150px) {
+    .showroom .rail-wrap { padding-inline: 1.5rem; }
+    .heading { margin-inline: calc(clamp(1.125rem, 4.2vw, 4.75rem) - 1.5rem); padding-block: clamp(1.5rem, 2.9vw, 3.1rem) clamp(1.6rem, 3vw, 3rem); }
+    .rail { --frame-width: 16.55cqi; }
+    .pieces { grid-template-columns: 18.9fr 18.9fr 19.8fr 12.7fr 8.9fr 19.8fr 19.9fr; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .piece:hover .label::after { transform: scaleX(1); }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .label::after { transition: transform 200ms ease-out; }
+    .piece img { transition: transform 580ms cubic-bezier(.2,.75,.25,1); }
+    .piece:hover img { transform: rotate(-2.5deg); transition-duration: 350ms; }
+    li:nth-child(even) .piece:hover img { transform: rotate(2.5deg); }
+  }
+</style>

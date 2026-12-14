@@ -1,262 +1,249 @@
 ---
-import Logo from './Logo.astro';
-import Icon from './Icon.astro';
-import { infoNav, mainNav, serviceNav, site } from '@/data/site';
+// Site footer: logo + contacts, three service groups, info links, legal details of the IP.
+import { flatLinks, infoNav, serviceNav, site } from '@/data/site';
+import LegalLinks from './LegalLinks.astro';
+import Icon from './ui/Icon.astro';
+
 const year = new Date().getFullYear();
+const socials = [
+  { href: site.social.telegram, label: 'Telegram' },
+  { href: site.social.max, label: 'MAX' },
+  { href: site.social.vk, label: 'ВКонтакте' },
+];
 ---
 
-<footer class="ftr">
-  <div class="ftr-band" aria-hidden="true">
-    <span></span><span></span><span></span><span></span>
-  </div>
-  <div class="wrap ftr-grid">
-    <div class="ftr-brand">
-      <Logo inverse size={60} />
-      <p>Печать на одежде, кружках, сувенирах и полиграфия в Калининграде. Мастерская с {site.founded} года, от 1 штуки.</p>
-      <div class="ftr-social">
-        <a href={site.social.telegram} target="_blank" rel="noopener" aria-label="Telegram"><Icon name="telegram" /></a>
-        <a href={site.social.max} target="_blank" rel="noopener" aria-label="MAX"><Icon name="max" /></a>
-        <a href={site.social.vk} target="_blank" rel="noopener" aria-label="ВКонтакте"><Icon name="vk" /></a>
-      </div>
-    </div>
-
-    {
-      serviceNav.map((g) => (
-        <nav class="ftr-col" aria-label={g.group}>
-          <p class="ftr-title">{g.group}</p>
-          {g.links.map((l) => (
-            <>
-              <a href={l.href}>{l.label}</a>
-              {l.children?.map((c) => (
-                <a class="ftr-sub" href={c.href}>
-                  {c.label}
+<footer class="ftr wave-top">
+  <div class="wrap">
+    <div class="ftr-grid">
+      <div class="ftr-brand">
+        <a class="ftr-logo" href="/" aria-label="Мастерская сувениров — на главную">
+          <img src="/img/logo.svg" alt="" width="181" height="48" />
+        </a>
+        <p class="ftr-about">Печатаем на одежде и кружках в Калининграде с {site.founded} года. Делаем значки, визитки и листовки.</p>
+        <ul role="list" class="ftr-contacts">
+          <li>
+            <a class="ftr-phone" href={site.phoneHref}>
+              <Icon name="phone" size={20} />
+              {site.phone}
+            </a>
+          </li>
+          <li>
+            <a href={`mailto:${site.email}`}>
+              <Icon name="mail" size={20} />
+              {site.email}
+            </a>
+          </li>
+          <li>
+            <a href={site.yandexMapsOrg} target="_blank" rel="noopener">
+              <Icon name="map-pin" size={20} />
+              <span>
+                {site.address.city}, {site.address.street}, {site.address.place}
+                <span class="visually-hidden"> (Яндекс Карты, откроется в новой вкладке)</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <span class="ftr-row">
+              <Icon name="clock" size={20} />
+              {site.hours}
+            </span>
+          </li>
+        </ul>
+        <ul role="list" class="ftr-social" aria-label="Мы в мессенджерах и соцсетях">
+          {
+            socials.map((s) => (
+              <li>
+                <a href={s.href} target="_blank" rel="noopener">
+                  {s.label}
+                  <span class="visually-hidden"> (откроется в новой вкладке)</span>
                 </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      {
+        serviceNav.map((g) => (
+          <nav class="ftr-col" aria-label={g.group}>
+            <p class="ftr-title">{g.group}</p>
+            <ul role="list">
+              {flatLinks(g.links).map((l) => (
+                <li>
+                  <a href={l.href}>{l.label}</a>
+                </li>
               ))}
-            </>
-          ))}
-        </nav>
-      ))
-    }
+            </ul>
+          </nav>
+        ))
+      }
 
-    <nav class="ftr-col" aria-label="Информация">
-      <p class="ftr-title">Мастерская</p>
-      {mainNav.map((l) => <a href={l.href}>{l.label}</a>)}
-      {infoNav.slice(0, 3).map((l) => <a href={l.href}>{l.label}</a>)}
-    </nav>
-
-    <div class="ftr-col ftr-contacts">
-      <p class="ftr-title">Контакты</p>
-      <a class="ftr-phone" href={site.phoneHref}>{site.phone}</a>
-      <a href={`mailto:${site.email}`}>{site.email}</a>
-      <p>
-        <Icon name="pin" size={16} />
-        г. {site.address.city}, {site.address.street}, {site.address.place}
-      </p>
-      <p><Icon name="clock" size={16} /> {site.hours}</p>
+      <nav class="ftr-col" aria-label="Информация">
+        <p class="ftr-title">Информация</p>
+        <ul role="list">
+          <li><a href="/#print-series">На чём печатаем</a></li>
+          {
+            infoNav.map((l) => (
+              <li>
+                <a href={l.href}>{l.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
     </div>
-  </div>
 
-  <div class="wrap ftr-bottom">
-    <p>© {site.founded}–{year} {site.legal.name} · ОГРНИП {site.legal.ogrnip} · ИНН {site.legal.inn}</p>
-    <p>
-      {infoNav.slice(3).map((l) => <a href={l.href}>{l.label}</a>)}
-    </p>
-    <p class="ftr-note">Цены на сайте носят информационный характер и не являются публичной офертой. Точную стоимость подтверждает менеджер.</p>
+    <LegalLinks />
+    <div class="ftr-bottom">
+      <p>© {site.founded}–{year} {site.name}</p>
+      <p>{site.legal.name} · ОГРНИП {site.legal.ogrnip} · ИНН {site.legal.inn}</p>
+    </div>
   </div>
 </footer>
 
 <style>
   .ftr {
-    background: var(--ink);
-    color: #e9e4d8;
-    margin-top: var(--section);
-    padding-bottom: 90px;
+    /* only room for the 48px wave: the gap itself is the last section's bottom padding */
+    margin-top: var(--s-7);
+    padding: var(--s-7) 0 var(--s-6);
+    background:
+      radial-gradient(40rem 20rem at 100% 100%, rgba(21, 87, 255, 0.07), transparent 70%),
+      var(--sky-2);
+    font-size: 0.9375rem;
   }
-  .ftr a {
-    color: #e9e4d8;
-    text-decoration: none;
-  }
-  .ftr a:hover {
-    color: var(--y);
-  }
-  .ftr-band {
-    display: flex;
-    height: 10px;
-  }
-  .ftr-band span {
-    flex: 1;
-  }
-  .ftr-band span:nth-child(1) { background: var(--c); }
-  .ftr-band span:nth-child(2) { background: var(--m); }
-  .ftr-band span:nth-child(3) { background: var(--y); }
-  .ftr-band span:nth-child(4) { background: #3a3542; }
   .ftr-grid {
     display: grid;
-    grid-template-columns: 1.4fr repeat(5, minmax(0, 1fr));
-    gap: 32px;
-    padding-block: 56px 40px;
+    grid-template-columns: minmax(0, 1.45fr) repeat(4, minmax(0, 1fr));
+    gap: var(--s-6) var(--s-5);
   }
-  .ftr-brand p {
-    margin-top: 16px;
-    color: #bdb6a8;
-    font-size: 0.95rem;
+  .ftr-logo {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    border-radius: 8px;
   }
-  .ftr-social {
-    display: flex;
-    gap: 8px;
-    margin-top: 20px;
+  .ftr-logo img {
+    display: block;
+    width: auto;
+    height: 48px;
   }
-  .ftr-social a {
+  .ftr-about {
+    margin: var(--s-4) 0 var(--s-5);
+    max-width: 22rem;
+    color: var(--muted);
+  }
+  .ftr-contacts {
     display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    border: 1.5px solid #4b4554;
+    gap: 2px;
+    margin: 0;
   }
-  .ftr-social a:hover {
-    border-color: var(--y);
-  }
-  .ftr-col {
-    display: grid;
-    align-content: start;
-    gap: 8px;
-    font-size: 0.95rem;
-  }
-  .ftr-sub {
-    padding-left: 12px;
-    border-left: 2px solid rgba(255, 210, 31, 0.6);
-    font-size: 0.92em;
-  }
-  .ftr-title {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #9a9384;
-    margin-bottom: 6px;
-  }
-  .ftr-contacts p {
-    display: flex;
-    gap: 8px;
+  .ftr-contacts a,
+  .ftr-row {
+    display: inline-flex;
     align-items: flex-start;
-    color: #bdb6a8;
+    gap: 10px;
+    min-height: 40px;
+    padding-block: 8px;
+    color: var(--ink);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+  .ftr-contacts a:hover {
+    color: var(--blue-hover);
   }
   .ftr-contacts :global(svg) {
     flex: none;
-    margin-top: 4px;
+    margin-top: -1px;
+    color: var(--blue);
   }
   .ftr-phone {
-    font-family: var(--mono);
+    font-size: var(--fs-lg);
+    font-weight: 800;
+  }
+  .ftr-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin: var(--s-4) 0 0;
+  }
+  .ftr-social a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      border-color var(--t-fast) ease,
+      color var(--t-fast) ease;
+  }
+  .ftr-social a:hover {
+    border-color: var(--blue);
+    color: var(--blue-hover);
+  }
+  .ftr-title {
+    margin-bottom: var(--s-3);
     font-weight: 700;
-    /* one line on laptops too (Hallmark audit, 09.11.2026) */
-    font-size: clamp(0.95rem, 1.15vw, 1.1rem);
-    white-space: nowrap;
-    color: var(--y) !important;
+  }
+  .ftr-col ul {
+    margin: 0;
+  }
+  .ftr-col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding-block: 4px;
+    color: var(--muted);
+    text-decoration: none;
+    line-height: 1.35;
+    transition: color var(--t-fast) ease;
+  }
+  .ftr-col a:hover {
+    color: var(--blue-hover);
+    text-decoration: underline;
   }
   .ftr-bottom {
-    border-top: 1px solid #3a3542;
-    padding-block: 24px;
-    display: grid;
-    gap: 8px;
-    font-size: 0.85rem;
-    color: #9a9384;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-5);
+    margin-top: var(--s-7);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: var(--fs-sm);
   }
-  .ftr-bottom p a {
-    color: #bdb6a8;
-    margin-right: 18px;
-    display: inline-block;
-    padding-block: 12px;
-  }
-  .ftr-note {
-    font-size: 0.78rem;
-  }
-  @media (max-width: 1200px) {
-    .ftr-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .ftr-brand {
-      grid-column: 1 / -1;
-    }
-  }
-  @media (max-width: 640px) {
+
+  @media (max-width: 1100px) {
     .ftr-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .ftr-contacts {
+    .ftr-brand {
       grid-column: 1 / -1;
     }
   }
-  /* phones: smaller type and spacing; contacts go right after the logo */
-  @media (max-width: 560px) {
+  @media (max-width: 900px) {
     .ftr {
-      padding-bottom: calc(92px + env(safe-area-inset-bottom));
-    }
-    .ftr-band {
-      height: 6px;
-    }
-    .ftr-grid {
-      gap: 22px 14px;
-      padding-block: 28px 22px;
-    }
-    .ftr-brand {
-      order: -2;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .ftr-brand p {
-      order: 3;
-      flex-basis: 100%;
-      margin-top: 0;
-      font-size: 0.85rem;
-      line-height: 1.5;
-    }
-    .ftr-social {
-      margin-top: 0;
-      gap: 6px;
-    }
-    .ftr-social a {
-      width: 40px;
-      height: 40px;
-    }
-    .ftr-contacts {
-      order: -1;
-      gap: 4px;
-      padding: 14px 16px;
-      border-radius: 20px;
-      background: #221f28;
-      font-size: 0.88rem;
-    }
-    .ftr-contacts .ftr-title {
-      display: none;
-    }
-    .ftr-col {
-      gap: 0;
-      font-size: 0.86rem;
-      line-height: 1.35;
+      margin-top: var(--s-7);
     }
     .ftr-col a {
-      padding-block: 5px;
+      min-height: 44px;
     }
-    .ftr-title {
-      margin-bottom: 4px;
-      font-size: 0.75rem;
+  }
+  @media (max-width: 560px) {
+    .ftr-grid {
+      gap: var(--s-5) var(--s-4);
+    }
+    .ftr-col a {
+      font-size: var(--fs-sm);
     }
     .ftr-bottom {
-      padding-block: 16px;
-      gap: 6px;
-      font-size: 0.75rem;
-      line-height: 1.45;
-    }
-    .ftr-bottom p a {
-      margin-right: 12px;
-    }
-    .ftr-note {
-      font-size: 0.75rem;
+      flex-direction: column;
     }
   }
 </style>

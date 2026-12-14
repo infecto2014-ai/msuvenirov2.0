@@ -1,972 +1,123 @@
 ---
-import { portfolio } from '@/data/portfolio';
+import { getImage } from 'astro:assets';
+import fabric from '@/assets/merch/heron-fabric.webp';
+import hero from '@/assets/merch/heron-print.webp';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import HomeSteps from '@/components/home/HomeSteps.astro';
-import HomeSeo from '@/components/home/HomeSeo.astro';
-import PortfolioGrid from '@/components/PortfolioGrid.astro';
-import Reviews from '@/components/Reviews.astro';
-import FaqSection from '@/components/FaqSection.astro';
-import ContactBlock from '@/components/ContactBlock.astro';
-import Icon from '@/components/Icon.astro';
-import HomeNewYear from '@/components/home/HomeNewYear.astro';
-import HomeB2B from '@/components/home/HomeB2B.astro';
-import { categoryFrom, findProduct, rub } from '@/data/pricing';
-import { generalFaq } from '@/data/faq';
+import ConceptHeader from '@/components/home-concept/ConceptHeader.astro';
+import MerchHero from '@/components/home-concept/MerchHero.astro';
+import PrintSeries from '@/components/home-concept/PrintSeries.astro';
+import MerchWorks from '@/components/home-concept/MerchWorks.astro';
+import MerchReviews from '@/components/home-concept/MerchReviews.astro';
+import MerchWhy from '@/components/home-concept/MerchWhy.astro';
+import MerchOrder from '@/components/home-concept/MerchOrder.astro';
+import MerchFaq from '@/components/home-concept/MerchFaq.astro';
+import MerchLocation from '@/components/home-concept/MerchLocation.astro';
+import MerchFooter from '@/components/home-concept/MerchFooter.astro';
+import { merchFaq } from '@/data/merch-faq';
 import { faqPage } from '@/lib/schema';
+import '@/styles/merch-home.css';
 
-const tiles = [
-  { href: '/pechat-na-futbolkah', title: 'Печать на футболках и худи', text: 'от 1 шт, на нашей футболке или на вашей', img: '/img/products/tshirts', alt: 'Футболки разных цветов на вешалках', cat: 'textile', size: 'xl', from: findProduct('textile', 'tshirt-unisex')!.fromPrice },
-  { href: '/pechat-na-kruzhkah', title: 'Печать на кружках', text: 'белые, хамелеон, золото', img: '/img/products/mugs', alt: 'Кружки для сублимационной печати', cat: 'mugs', size: 'tall' },
-  { href: '/znachki', title: 'Значки', text: 'закатные и на цанге', img: '/img/products/badges', alt: 'Закатные значки и значки на цанге с логотипом', cat: 'badges' },
-  { href: '/vizitki', title: 'Визитки', text: 'одно- и двусторонние', img: '/img/products/business-cards', alt: 'Визитки', cat: 'cards' },
-  { href: '/pechat-na-kepkah', title: 'Бейсболки и шопперы', text: 'печать логотипа', img: '/img/products/caps', alt: 'Бейсболки разных цветов', cat: 'textile', from: findProduct('textile', 'shopper')!.fromPrice },
-  { href: '/kalendari', title: 'Календари', text: 'квартальные, настенные, домики', img: '/img/products/calendar', alt: 'Настенный календарь', cat: 'calendars' },
-  { href: '/nakleyki', title: 'Стикеры', text: '3D из смолы и виниловые', img: '/img/products/stickers', alt: 'Объёмные 3D-стикеры из эпоксидной смолы с логотипом', cat: 'stickers' },
-  { href: '/fotopodarki', title: 'Фотоподарки', text: 'подушки, пазлы, магниты', img: '/img/products/pillow', alt: 'Белая подушка для печати фото', cat: 'gifts' },
-];
+const showNewYearBanner = true;
 
-
-
-
-
-// white: white logo (made dark on the light first screen); square: round/square logo, shown larger so it
-// looks the same size as the wide ones; onLight: version with dark text for the light first screen
-type Client = { src: string; alt: string; white?: boolean; square?: boolean; onLight?: string };
-const clients: Client[] = [
-  { src: '/img/clients/client-1.webp', alt: 'Россети', white: true },
-  { src: '/img/clients/client-6.webp', alt: 'БФУ имени И. Канта', white: true },
-  { src: '/img/clients/client-2.webp', alt: 'Арле Парк' },
-  { src: '/img/clients/client-4.webp', alt: 'Папаша Беппе', square: true },
-  { src: '/img/clients/client-5.webp', alt: 'Бойцовский клуб «Неудержимые»', square: true },
-  { src: '/img/clients/client-7.webp', alt: 'Systech', white: true },
-  { src: '/img/clients/client-8.webp', alt: 'Музей мороженого', square: true, onLight: '/img/clients/client-8-dark.webp' },
-];
-
-// works shown one by one in the glass card at the bottom of the first screen
-const featured = ['/portfolio/portfolio-20.webp', '/portfolio/portfolio-2.webp', '/portfolio/portfolio-23.webp', '/portfolio/portfolio-7.webp', '/portfolio/portfolio-6.webp', '/portfolio/portfolio-30.webp']
-  .map((src) => portfolio.find((p) => p.src === src)!)
-  .filter(Boolean);
-
-const homeFaq = generalFaq.flatMap((g) => g.items).slice(0, 6);
+const sizes = '(min-width: 90rem) min(67.5rem, 50vw + 8.1rem, max(53.1rem, (100vh - 6.75rem) * 4 / 3)), (min-width: 48rem) 59vw, (min-width: 35rem) 35rem, 100vw';
+const options = { src: hero, widths: [360, 480, 640, 800, 900, 1080, 1448], sizes };
+const [avif, webp] = await Promise.all([
+  getImage({ ...options, format: 'avif', quality: 62 }),
+  getImage({ ...options, format: 'webp', quality: 82 }),
+]);
 ---
 
 <BaseLayout
-  title="Печать на футболках, кружках и сувенирах в Калининграде — Мастерская сувениров"
-  description="Печать на одежде, кружках, значках, визитках и календарях в Калининграде от 1 шт. Онлайн-калькулятор цен, срочно без наценки. ТЦ «Экватор», с 2019 года."
+  title="Печать на одежде и сувенирах в Калининграде — Мастерская сувениров"
+  description="Печать на одежде и кружках в Калининграде. По согласованию напечатаем до 10 предметов одежды или до 30 кружек в день заказа. Самовывоз из ТЦ «Экватор»."
   path="/"
-  schema={[faqPage(homeFaq)]}
+  shareTitle="Печать на одежде и сувенирах в Калининграде"
+  shareDescription="Напечатаем ваше фото на кружке, рисунок на шоппере или логотип на футболках для всей команды."
+  shareImage="/og-home-heron-v1.jpg"
+  shareImageWidth={1200}
+  shareImageHeight={630}
+  shareImageAlt="Футболка и кружка с принтом цапли — Мастерская сувениров, Калининград"
+  schema={[faqPage(merchFaq)]}
+  homeConcept
 >
-  <!-- HERO (owner, 14.11.2026, by a reference): photo in a rounded frame, glass header over it, floating glass cards
-       at the bottom. Photo — the man at the cathedral, colours — CMYK 2.0 (owner: «прошлое изображение и прошлую гамму»). -->
-  <section class="lx-hero" aria-labelledby="hero-h">
-    <div class="lx-frame">
-      <picture class="lx-photo">
-        <img src="/img/hero-kaliningrad-1600.webp" srcset="/img/hero-kaliningrad-900.webp 900w, /img/hero-kaliningrad-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="1074" fetchpriority="high" decoding="async" />
-      </picture>
-      <div class="lx-inner">
-        <div class="lx-copy">
-          <h1 id="hero-h" class="lx-title">Печать на&nbsp;одежде и&nbsp;сувенирах <span class="serif">в&nbsp;Калининграде</span></h1>
-          <p class="lx-lead">Сельма, ТЦ «Экватор», 2&nbsp;этаж</p>
-          <div class="lx-actions">
-            <a class="lx-btn lx-btn-main" href="/price">Рассчитать стоимость <span class="lx-btn-go" aria-hidden="true"><Icon name="arrow" size={16} /></span></a>
-            <button type="button" class="lx-btn lx-btn-glass" data-order><span class="lx-btn-ico" aria-hidden="true"><Icon name="upload" size={16} /></span> Отправить макет</button>
-          </div>
-        </div>
-
-        <div class="lx-cards">
-          <article class="lx-card lx-work" data-works={JSON.stringify(featured.map((w) => ({ title: w.title, tech: w.tech })))}>
-            <div class="lx-work-photo">
-              {featured.map((w, i) => <img src={w.src} alt="" width="320" height="320" loading="lazy" decoding="async" hidden={i > 0} data-work={i} />)}
-            </div>
-            <div class="lx-work-text">
-              <p class="lx-label">Наши работы <span class="lx-count"><span data-work-n>01</span> / {String(featured.length).padStart(2, '0')}</span></p>
-              <h2 class="lx-work-title" data-work-title>{featured[0].title}</h2>
-              <p class="lx-work-tech" data-work-tech>{featured[0].tech}</p>
-              <div class="lx-work-nav">
-                <a class="lx-link" href="/portfolio">Все работы <Icon name="arrow" size={14} /></a>
-                <span class="lx-arrows">
-                  <button type="button" class="lx-round" data-work-prev aria-label="Предыдущая работа"><Icon name="arrow" size={16} /></button>
-                  <button type="button" class="lx-round lx-round-dark" data-work-next aria-label="Следующая работа"><Icon name="arrow" size={16} /></button>
-                </span>
-              </div>
-            </div>
-          </article>
-
-          <ul class="lx-card lx-stats">
-            <li><b>10&nbsp;000+</b><span>заказов выполнено</span></li>
-            <li><b>10+</b><span>лет опыта в&nbsp;печати</span></li>
-            <li><b>1&nbsp;шт</b><span>минимальный заказ</span></li>
-          </ul>
-
-          <a class="lx-card lx-cta" href="/price">
-            <span class="lx-cta-top">
-              <img src="/img/products/tshirts-640.webp" alt="" width="64" height="64" loading="lazy" decoding="async" />
-              <span class="lx-round lx-round-light" aria-hidden="true"><Icon name="arrow" size={16} /></span>
-            </span>
-            <b>Цена за минуту</b>
-            <span>Калькулятор сразу покажет цену за&nbsp;штуку и&nbsp;за&nbsp;тираж</span>
-          </a>
-        </div>
+  <Fragment slot="head">
+    <link rel="preload" href="/editor-module/src/fonts/oswald-ui.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" as="image" type="image/avif" fetchpriority="high"
+      imagesrcset={avif.srcSet.attribute} imagesizes={sizes} />
+    <link rel="preload" as="image" type="image/webp" fetchpriority="high" href={fabric.src}
+      media="(scripting: enabled) and (prefers-reduced-motion: no-preference)" />
+  </Fragment>
+  <ConceptHeader giftHero slot="header" />
+  <MerchHero {avif} {webp} {sizes} fabric={fabric.src} />
+  {showNewYearBanner && (
+    <section class="season" aria-labelledby="season-title">
+      <div class="season-poster">
+        <picture>
+          <source type="image/avif" sizes="(min-width: 48rem) 60vw, 100vw"
+            srcset="/img/new-year/campaign-480.avif 480w, /img/new-year/campaign-768.avif 768w, /img/new-year/campaign-1080.avif 1080w, /img/new-year/campaign-1440.avif 1440w" />
+          <img src="/img/new-year/campaign-1440.webp"
+            srcset="/img/new-year/campaign-640.webp 640w, /img/new-year/campaign-960.webp 960w, /img/new-year/campaign-1440.webp 1440w"
+            sizes="(min-width: 48rem) 60vw, 100vw" width="1440" height="960" loading="lazy" decoding="async"
+            alt="Шоппер с елью, кружка с лыжником, круглый фотошар и небольшие подарки на праздничном столе" />
+        </picture>
+        <h2 class="merch-section-title" id="season-title">Подарки к Новому году</h2>
+        <a class="season-link" href="/novogodnie-podarki">Смотреть новогодние подарки <span aria-hidden="true">↗</span></a>
       </div>
-    </div>
-
-  </section>
-
-  <div class="band">
-  <!-- CATEGORIES: text on the left, photo cards on the right (filter chips removed by the owner, 14.11.2026) -->
-  <section class="section cats" aria-labelledby="cats-h">
-    <div class="wrap">
-      <div class="cats-grid">
-        <div class="cats-side">
-          <p class="eyebrow">Что печатаем</p>
-          <h2 id="cats-h">Изделия</h2>
-          <p>Цена «от» — за готовое изделие с печатью. Точную сумму покажет калькулятор на странице изделия.</p>
-          <a class="cats-all" href="/uslugi">Все услуги <span class="cats-all-go" aria-hidden="true"><Icon name="arrow" size={16} /></span></a>
-        </div>
-        <div class="pcards">
-          {
-            tiles.map((t) => {
-              const f = t.from ?? categoryFrom(t.cat).price;
-              return (
-                <a class={`pc ${t.size ? `pc-${t.size}` : ''}`} href={t.href}>
-                  <img src={`${t.img}-640.webp`} srcset={`${t.img}-640.webp 640w, ${t.img}-1200.webp 1200w`} sizes={t.size ? '(max-width: 760px) 100vw, 600px' : '(max-width: 760px) 50vw, 300px'} alt={t.alt} width="640" height="478" loading="lazy" decoding="async" />
-                  <span class="pc-body">
-                    <span class="pc-price mono">от {rub(f)}</span>
-                    <h3>{t.title}</h3>
-                    <span class="pc-text">{t.text}</span>
-                  </span>
-                  <span class="pc-go"><Icon name="arrow" size={18} /></span>
-                </a>
-              );
-            })
-          }
-        </div>
-      </div>
-      <p class="cats-more">
-        А ещё: <a href="/breloki">брелоки</a>, <a href="/magnity">магниты</a>, <a href="/poligrafiya">листовки и блокноты</a>,
-        <a href="/shirokoformatnaya-pechat">широкоформатная печать</a>, <a href="/pechat-na-hudi">худи</a>, <a href="/pechat-na-shopperah">шопперы</a>.
-      </p>
-    </div>
-  </section>
-  </div>
-
-  <HomeNewYear link="/stati/novogodnie-podarki" />
-
-  <div class="band band-tint">
-  <HomeSteps />
-  </div>
-
-  <div class="band band-ink">
-  <HomeB2B />
-  </div>
-
-  <div class="band">
-  <section class="wrap lx-clients" aria-label="Нам доверяют">
-      <p>Нам доверяют</p>
-      <ul>
-        {
-          clients.map((c) => (
-            <li class:list={{ 'is-white': c.white, 'is-square': c.square }}>
-              <img src={c.onLight ?? c.src} alt={c.alt} title={c.alt} width="140" height="70" loading="lazy" decoding="async" />
-            </li>
-          ))
-        }
-      </ul>
-  </section>
-  </div>
-
-  <div class="band">
-  <Reviews />
-  </div>
-
-  <div class="band band-ink">
-  <PortfolioGrid />
-  </div>
-
-  <div class="band">
-  <HomeSeo />
-  </div>
-
-  <div class="band">
-  <FaqSection items={homeFaq} />
-  </div>
-
-  <div class="band">
-  <ContactBlock />
-  </div>
+    </section>
+  )}
+  <PrintSeries />
+  <MerchWorks />
+  <MerchReviews />
+  <MerchWhy />
+  <MerchOrder />
+  <MerchFaq />
+  <MerchLocation />
+  <MerchFooter slot="footer" />
 </BaseLayout>
 
-
-<script>
-  // «Наши работы» card on the first screen: arrows flip through a few works (without JS the first one stays)
-  const box = document.querySelector<HTMLElement>('[data-works]');
-  if (box) {
-    const imgs = [...box.querySelectorAll<HTMLImageElement>('[data-work]')];
-    const data = JSON.parse(box.dataset.works || '[]') as { title: string; tech: string }[];
-    let i = 0;
-    const show = (n: number) => {
-      i = (n + imgs.length) % imgs.length;
-      imgs.forEach((im, k) => (im.hidden = k !== i));
-      box.querySelector('[data-work-n]')!.textContent = String(i + 1).padStart(2, '0');
-      box.querySelector('[data-work-title]')!.textContent = data[i]?.title ?? '';
-      box.querySelector('[data-work-tech]')!.textContent = data[i]?.tech ?? '';
-    };
-    box.querySelector('[data-work-prev]')?.addEventListener('click', () => show(i - 1));
-    box.querySelector('[data-work-next]')?.addEventListener('click', () => show(i + 1));
-  }
-</script>
-
 <style>
-  /* ---------------- shared accents (home only): serif italic word, handwritten notes */
-  .serif {
-    font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-    font-style: italic;
-    font-weight: 600;
-    font-size: 1.12em;
-    letter-spacing: 0;
-    line-height: 0.9;
+  .season { background: #f2f0ec; color: var(--merch-ink); }
+  .season-poster { position: relative; isolation: isolate; width: 100%; overflow: hidden; }
+  .season img { display: block; width: 100%; height: auto; }
+  .season h2 {
+    position: absolute; inset: 5.5% 4% auto; margin: 0; text-align: center;
+    font-size: clamp(2.6rem, 7.8vw, 7.4rem); text-transform: none; line-height: 1;
   }
-  .hand {
-    font-family: 'Caveat', 'Segoe Print', cursive;
-    font-weight: 600;
-    font-size: 1.45rem;
-    line-height: 1.05;
-    color: var(--c-ink);
-    pointer-events: none;
+  .season-link {
+    position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%);
+    display: inline-flex; align-items: center; justify-content: center; gap: .85em;
+    min-height: 3.4rem; width: max-content; max-width: 94%; padding: .8rem 1.65rem;
+    color: var(--merch-ink); background: var(--merch-lime); border: 2px solid var(--merch-ink);
+    box-shadow: 0 4px 0 var(--merch-ink); border-radius: var(--radius-pill);
+    font-size: clamp(1rem, 1.7vw, 1.5rem); font-weight: 750; text-align: center; text-decoration: none;
   }
-
-  /* ---------------- first screen (owner, 14.11.2026): the cathedral photo in a rounded navy frame, white text on a navy
-     scrim, glass header and glass cards over it; amber main button with black text */
-  .lx-hero {
-    margin-top: 12px; /* starts under the floating header, not behind it (owner, 14.11.2026) */
-    padding-inline: 12px;
-  }
-  .lx-frame {
-    position: relative;
-    isolation: isolate;
-    min-height: min(calc(100svh - 100px), 820px);
-    border-radius: 32px;
-    overflow: clip;
-    background: #fff;
-    color: var(--ink);
-  }
-  .lx-photo img {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 100% 28%;
-  }
-  .lx-frame::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      /* white haze on the left (owner, 14.11.2026: «не синий оттенок слева, а белый») — dark text on it */
-      linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.86) 30%, rgba(255, 255, 255, 0.25) 58%, rgba(255, 255, 255, 0) 72%),
-      linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 30%);
-  }
-  .lx-inner {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1fr auto;
-    gap: 40px;
-    min-height: inherit;
-    max-width: 1400px;
-    margin-inline: auto;
-    padding: clamp(40px, 6vw, 72px) clamp(20px, 4vw, 56px) clamp(16px, 2.4vw, 28px);
-  }
-  .lx-copy {
-    align-self: center;
-    max-width: 720px;
-  }
-  .lx-title {
-    margin: 0;
-    font-size: clamp(2.6rem, 4.8vw, 4.4rem);
-    line-height: 1.02;
-    font-weight: 800 !important;
-    letter-spacing: -0.03em;
-    color: #000;
-    text-wrap: balance;
-  }
-  .lx-title .serif {
-    display: block;
-    background: none !important;
-    padding: 0;
-  }
-  .lx-lead {
-    margin: 22px 0 0;
-    max-width: 30em;
-    font-size: 1.08rem;
-    line-height: 1.55;
-    color: var(--navy);
-  }
-  .lx-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 32px;
-  }
-  .lx-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 56px;
-    border-radius: 999px;
-    font: inherit;
-    font-weight: 600;
-    font-size: 0.98rem;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  }
-  .lx-btn-main {
-    padding: 7px 7px 7px 24px;
-    border: 0;
-    background: var(--navy);
-    color: #fff;
-  }
-  .lx-btn-main:hover {
-    background: #000;
-    color: #fff;
-  }
-  .lx-btn-go,
-  .lx-btn-ico {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    flex: none;
-    transition: transform 0.2s ease;
-  }
-  .lx-btn-go {
-    background: #fff;
-    color: var(--navy);
-  }
-  .lx-btn-main:hover .lx-btn-go {
-    transform: translateX(3px);
-  }
-  .lx-btn-glass {
-    padding: 7px 24px 7px 7px;
-    border: 1px solid rgba(20, 33, 61, 0.18);
-    background: rgba(255, 255, 255, 0.6);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    color: var(--navy);
-  }
-  .lx-btn-glass:hover {
-    background: #fff;
-    color: var(--navy);
-  }
-  .lx-btn-ico {
-    border: 1px solid rgba(20, 33, 61, 0.25);
-  }
-  /* floating glass cards */
-  .lx-cards {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.05fr) minmax(0, 0.7fr);
-    gap: 16px;
-    align-items: stretch;
-  }
-  /* dark navy glass over the photo — white text, amber accents */
-  .lx-card {
-    margin: 0;
-    border-radius: 28px;
-    border: 1px solid var(--glass-dark-line);
-    background: rgba(20, 33, 61, 0.84);
-    -webkit-backdrop-filter: saturate(1.3) blur(18px);
-    backdrop-filter: saturate(1.3) blur(18px);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 24px 60px -30px rgba(0, 0, 0, 0.6);
-    color: #fff;
-  }
-  .lx-work {
-    display: grid;
-    grid-template-columns: 128px minmax(0, 1fr);
-    gap: 18px;
-    padding: 12px 18px 12px 12px;
-  }
-  .lx-work-photo {
-    border-radius: 20px;
-    overflow: clip;
-    aspect-ratio: 1;
-  }
-  .lx-work-photo img[hidden] {
-    display: none;
-  }
-  .lx-work-photo img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .lx-work-text {
-    display: grid;
-    align-content: start;
-    gap: 4px;
-    min-width: 0;
-    padding-top: 6px;
-  }
-  .lx-label {
-    display: flex;
-    justify-content: space-between;
-    margin: 0 0 4px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.7);
-  }
-  .lx-count {
-    letter-spacing: 0.08em;
-    color: var(--amber);
-  }
-  .lx-work-title {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -0.01em;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .lx-work-tech {
-    margin: 0;
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.7);
-  }
-  .lx-work-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: auto;
-    padding-top: 10px;
-  }
-  .lx-link {
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding-block: 10px;
-    font-size: 0.88rem;
-    font-weight: 600;
-    text-decoration: none;
-    color: #fff;
-  }
-  .lx-arrows {
-    display: flex;
-    gap: 8px;
-  }
-  .lx-round {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: rgba(255, 255, 255, 0.06);
-    color: #fff;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-  }
-  .lx-arrows .lx-round:first-child :global(svg) {
-    transform: rotate(180deg);
-  }
-  .lx-round:hover {
-    background: rgba(255, 255, 255, 0.16);
-  }
-  .lx-round-dark {
-    border-color: var(--amber);
-    background: var(--amber);
-    color: #000;
-  }
-  .lx-round-dark:hover {
-    background: var(--amber-dark);
-  }
-  .lx-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: center;
-    padding: 22px 8px;
-    list-style: none;
-  }
-  .lx-stats li {
-    display: grid;
-    gap: 6px;
-    justify-items: center;
-    padding: 6px 10px;
-    text-align: center;
-  }
-  .lx-stats li + li {
-    border-left: 1px solid rgba(255, 255, 255, 0.16);
-  }
-  .lx-stats b {
-    font-size: clamp(1.5rem, 2.2vw, 2rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1;
-    color: #fff;
-  }
-  .lx-stats li:first-child b {
-    color: var(--amber);
-  }
-  .lx-stats span {
-    font-size: 0.82rem;
-    color: rgba(255, 255, 255, 0.72);
-  }
-  .lx-cta {
-    display: grid;
-    align-content: start;
-    gap: 6px;
-    padding: 16px 18px 20px;
-    border-color: var(--amber);
-    background: var(--amber);
-    color: #000;
-    text-decoration: none;
-  }
-  .lx-cta:hover {
-    color: #000;
-    background: #f2f2f2;
-  }
-  .lx-cta-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-  }
-  .lx-cta img {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid rgba(0, 0, 0, 0.12);
-  }
-  .lx-round-light {
-    border-color: transparent;
-    background: #000;
-    color: #fff;
-  }
-  .lx-cta:hover .lx-round-light {
-    transform: rotate(-45deg);
-  }
-  .lx-cta b {
-    font-size: 1.05rem;
-    font-weight: 700;
-  }
-  .lx-cta > span:last-child {
-    font-size: 0.85rem;
-    line-height: 1.45;
-    color: rgba(0, 0, 0, 0.78);
-  }
-  /* «Нам доверяют» — a quiet greyscale row under the frame */
-  .lx-clients {
-    display: flex;
-    align-items: center;
-    gap: 32px;
-    padding-block: clamp(40px, 5vw, 64px) 8px;
-  }
-  .lx-clients p {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    flex: none;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--navy);
-  }
-  .lx-clients p::before {
-    content: '';
-    width: 24px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--amber);
-  }
-  .lx-clients ul {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px 34px;
-    flex: 1;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .lx-clients img {
-    display: block;
-    height: 34px;
-    width: auto;
-    max-width: 130px;
-    object-fit: contain;
-    filter: grayscale(1) contrast(0.9);
-    opacity: 0.6;
-    transition: opacity 0.2s ease, filter 0.2s ease;
-  }
-  .lx-clients .is-square img {
-    height: 50px;
-  }
-  .lx-clients .is-white img {
-    filter: brightness(0);
-    opacity: 0.5;
-  }
-  @media (hover: hover) {
-    .lx-clients li:hover img {
-      filter: none;
-      opacity: 1;
+  .season-link:hover { color: white; background: var(--merch-ink); }
+  .season-link:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+  @media (min-width: 48rem) {
+    .season-poster {
+      display: grid; grid-template-columns: 40% 60%; grid-template-rows: 1fr 1fr;
+      max-width: var(--layout-max); margin: auto;
     }
-    .lx-clients li.is-white:hover img {
-      filter: brightness(0);
-      opacity: 0.85;
+    .season picture {
+      grid-area: 1 / 2 / 3 / 3; height: clamp(20rem, 31vw, 30rem);
+      mask-image: linear-gradient(90deg, transparent, black 12% 100%);
+    }
+    .season img { height: 100%; object-fit: cover; object-position: center 78%; }
+    .season h2, .season-link {
+      position: static; transform: none; justify-self: start;
+      margin-left: clamp(1.125rem, 4.2vw, 4.75rem); text-align: left;
+    }
+    .season h2 { transform: skewX(-10deg); transform-origin: left bottom; align-self: end; font-size: clamp(3rem, 5.2vw, 5rem); max-width: 8em; text-wrap: balance; }
+    .season-link {
+      align-self: start; margin-top: 1.6rem; padding-inline: 1.15em;
+      max-width: 88%; font-size: clamp(.94rem, 1.32vw, 1.24rem);
     }
   }
-
-  @media (max-width: 1100px) {
-    .lx-cards {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-    .lx-cta {
-      display: none;
-    }
-    .lx-inner {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 760px) {
-    .lx-hero {
-      margin-top: 8px;
-      padding-inline: 8px;
-    }
-    .lx-frame {
-      min-height: 0;
-      border-radius: 24px;
-    }
-    .lx-photo {
-      display: block;
-      position: relative;
-      background: #fff;
-    }
-    .lx-photo img {
-      position: relative;
-      z-index: auto;
-      display: block;
-      height: 300px;
-      object-position: 62% 30%;
-    }
-    .lx-photo::after {
-      content: '';
-      position: absolute;
-      inset: auto 0 0;
-      height: 90px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff);
-    }
-    .lx-frame::before {
-      display: none;
-    }
-    .lx-inner {
-      padding: 10px 16px 16px;
-      gap: 22px;
-    }
-    .lx-title {
-      font-size: 2.2rem;
-    }
-    .lx-lead {
-      margin-top: 16px;
-      font-size: 1rem;
-    }
-    .lx-actions {
-      display: grid;
-      margin-top: 22px;
-    }
-    .lx-btn {
-      justify-content: space-between;
-    }
-    .lx-btn-glass {
-      justify-content: flex-start;
-    }
-    .lx-cards {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    /* on the white phone frame the cards are solid navy */
-    .lx-card:not(.lx-cta) {
-      background: var(--navy);
-    }
-    .lx-cta {
-      border-color: var(--line) !important;
-      box-shadow: var(--shadow);
-    }
-    .lx-work {
-      grid-template-columns: 110px minmax(0, 1fr);
-      padding: 10px 12px 10px 10px;
-      gap: 12px;
-    }
-    .lx-arrows {
-      gap: 6px;
-    }
-    .lx-round {
-      width: 40px;
-      height: 40px;
-    }
-    .lx-stats {
-      padding: 16px 4px;
-    }
-    .lx-clients {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 16px;
-      padding-top: 26px;
-    }
-    .lx-clients ul {
-      justify-content: flex-start;
-      gap: 14px 24px;
-    }
-    .lx-clients img {
-      height: 28px;
-    }
-    .lx-clients .is-square img {
-      height: 40px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .lx-btn-go,
-    .lx-round,
-    .lx-clients img {
-      transition: none;
-    }
-  }
-
-  /* ---------------- categories: text, photo cards */
-  .cats-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2.2fr);
-    gap: clamp(24px, 4vw, 56px);
-    align-items: start;
-  }
-  .cats-side {
-    position: sticky;
-    top: 110px;
-    display: grid;
-    gap: 16px;
-    justify-items: start;
-  }
-  .cats-side h2 {
-    font-size: clamp(1.9rem, 3.2vw, 2.7rem);
-    line-height: 1.05;
-  }
-  .cats-side > p {
-    margin: 0;
-    color: var(--muted);
-  }
-  /* «Все услуги»: one quiet ink pill, the arrow slides on hover (owner, 14.11.2026) */
-  .cats-all {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    margin-top: 8px;
-    padding: 8px 8px 8px 22px;
-    min-height: 52px;
-    border-radius: 999px;
-    background: var(--ink);
-    color: var(--paper);
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    text-decoration: none;
-    transition: background-color 0.2s ease;
-  }
-  .cats-all:hover {
-    color: var(--paper);
-    background: #000;
-  }
-  .cats-all-go {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--paper);
-    color: var(--ink);
-    transition: transform 0.2s ease;
-  }
-  .cats-all:hover .cats-all-go {
-    transform: translateX(3px);
-  }
-  .pcards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 210px;
-    grid-auto-flow: dense;
-    gap: 14px;
-  }
-  .pc {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    padding: 18px;
-    border-radius: 26px;
-    overflow: clip;
-    isolation: isolate;
-    color: #fff;
-    text-decoration: none;
-    background: var(--navy);
-  }
-  .pc img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    z-index: -2;
-    transition: transform 0.4s ease;
-  }
-  .pc::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(180deg, rgba(20, 33, 61, 0) 42%, rgba(20, 33, 61, 0.86) 100%);
-  }
-  .pc:hover {
-    color: #fff;
-  }
-  .pc:hover img {
-    transform: scale(1.05);
-  }
-  .pc-xl {
-    grid-column: span 2;
-    grid-row: span 2;
-  }
-  .pc-tall {
-    grid-row: span 2;
-  }
-  .pc-body {
-    display: grid;
-    gap: 4px;
-    justify-items: start;
-    padding-right: 46px;
-  }
-  .pc h3 {
-    font-size: clamp(1.1rem, 1.5vw, 1.3rem);
-    line-height: 1.15;
-  }
-  .pc-xl h3 {
-    font-size: clamp(1.5rem, 2.6vw, 2.2rem);
-  }
-  .pc-text {
-    font-size: 0.86rem;
-    color: rgba(255, 255, 255, 0.82);
-  }
-  .pc-price {
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: #fff;
-    color: #000;
-    font-size: 0.78rem;
-    font-weight: 700;
-  }
-  .pc-go {
-    position: absolute;
-    right: 16px;
-    bottom: 16px;
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: var(--amber);
-    color: #000;
-    transition: transform 0.2s ease;
-  }
-  .pc:hover .pc-go {
-    transform: rotate(-45deg);
-  }
-  .cats-more {
-    margin-top: 22px;
-    color: var(--muted);
-  }
-  .cats-more a {
-    /* bigger tap area without moving the text (design review, 07.11.2026) */
-    padding-block: 12px;
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  /* ---------------- tablets */
-  @media (max-width: 1020px) {
-    .cats-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .cats-side {
-      position: static;
-    }
-  }
-
-  /* ---------------- phones */
-  @media (max-width: 560px) {
-    .pcards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: 168px;
-      gap: 10px;
-    }
-    .pc {
-      padding: 12px;
-      border-radius: 20px;
-    }
-    .pc-tall {
-      grid-row: auto;
-    }
-    .pc-xl {
-      grid-row: span 1;
-    }
-    .pc-body {
-      padding-right: 0;
-    }
-    .pc h3 {
-      font-size: 1rem;
-    }
-    .pc-xl h3 {
-      font-size: 1.35rem;
-    }
-    .pc-text,
-    .pc-go {
-      display: none;
-    }
-    .pc-xl .pc-text {
-      display: block;
-    }
-    .pcards .pc:last-child {
-      grid-column: 1 / -1;
-    }
-    .cats-more {
-      margin-top: 14px;
-      font-size: 0.9rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .pc img {
-      transition: none;
-    }
-  }
-
-  /* ================= phones (≤ 560px): compact home, desktop untouched ================= */
-  .show-sm {
-    display: none;
-  }
-  @media (max-width: 560px) {
-    .hide-sm {
-      display: none;
-    }
-    .show-sm {
-      display: inline;
-    }
+  @media (max-width: 40rem) {
+    .season-poster { padding: 1.25rem 0 1.4rem; text-align: center; }
+    .season h2 { position: relative; inset: auto; grid-row: 1; padding-inline: 1rem; font-size: clamp(2.05rem, 9.4vw, 3.65rem); }
+    .season-poster { display: grid; }
+    .season picture { grid-row: 2; margin-top: -.25rem; }
+    .season-link { position: relative; inset: auto; transform: none; justify-self: center; margin: -1rem .7rem 0; }
   }
 </style>

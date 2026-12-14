@@ -1,0 +1,310 @@
+---
+import LegalLinks from '../LegalLinks.astro';
+import Logo from '@/components/Logo.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { site } from '@/data/site';
+
+const socials = [
+  { label: 'Telegram', href: site.social.telegram },
+  { label: 'MAX', href: site.social.max },
+  { label: 'ВКонтакте', href: site.social.vk },
+];
+---
+
+<footer class="merch-footer">
+  <div class="footer-inner">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="footer-logo" href="/" aria-label={`${site.name} — на главную`} data-arrive>
+          <Logo inverse size={46} />
+        </a>
+        <p data-arrive>Печатаем на одежде и сувенирах в Калининграде с {site.founded} года.</p>
+        <a href="/price" class="footer-price">Цены на печать ↗</a>
+        <a href="/smeta" class="footer-price">Корзина и расчёты ↗</a>
+        <ul class="footer-social" role="list" aria-label="Соцсети и мессенджеры мастерской" data-arrive>
+          {socials.map(({ label, href }) => (
+            <li><a href={href} target="_blank" rel="noopener noreferrer">{label} <span aria-hidden="true">↗</span></a></li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="footer-contacts">
+        <h2>Контакты</h2>
+        <a class="footer-phone" href={site.phoneHref} data-arrive>{site.phone}</a>
+        <ul role="list">
+          <li>
+            <a href={site.yandexMapsOrg} target="_blank" rel="noopener noreferrer">
+              <Icon name="map-pin" size={18} />
+              <span>{site.address.city}, {site.address.place}<br />{site.address.street}</span>
+              <span class="visually-hidden"> (Яндекс Карты, откроется в новой вкладке)</span>
+            </a>
+          </li>
+          <li><span><Icon name="clock" size={18} /> {site.hours}</span></li>
+          <li><a href={`mailto:${site.email}`}><Icon name="mail" size={18} /> {site.email}</a></li>
+        </ul>
+      </div>
+    </div>
+
+    {Astro.url.pathname === '/' && <a class="back-to-products" href="#print-series">К выбору изделия ↑</a>}
+    <div class="footer-legal">
+      <p>© {site.founded}–{new Date().getFullYear()} {site.name}</p>
+      <LegalLinks />
+    </div>
+
+    <p class="footer-name">
+      <span class="visually-hidden">{site.name}</span>
+      {site.name.split(' ').map(word => (
+        <span class="footer-name-line" aria-hidden="true" data-arrive>
+          <span class="footer-plate" data-word={word}><span class="footer-ink">{word}</span></span>
+        </span>
+      ))}
+    </p>
+  </div>
+  <span class="footer-end" aria-hidden="true" data-page-end></span>
+</footer>
+
+<script>
+  import '@/scripts/home-arrivals';
+</script>
+
+<style>
+  .footer-brand .footer-price { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
+  .merch-footer {
+    position: relative;
+    border-top: 1px solid rgb(255 255 255 / .2);
+    background: var(--merch-ink);
+    color: var(--merch-paper);
+  }
+  .footer-end { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
+
+  .footer-inner {
+    max-width: var(--layout-max);
+    margin-inline: auto;
+    padding: clamp(2.35rem, 6vw, 6rem) clamp(1.125rem, 3.5vw, 3.9rem) clamp(1rem, 2.5vw, 2.5rem);
+    container-type: inline-size;
+  }
+
+  .footer-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: clamp(1.6rem, 6cqi, 6rem);
+  }
+
+  .footer-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .footer-brand p {
+    max-width: 27ch;
+    margin: .85rem 0 1.2rem;
+    font-size: clamp(1.15rem, 2cqi, 1.7rem);
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: pretty;
+  }
+
+  .footer-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .footer-social a {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    min-height: 44px;
+    padding: .45rem .8rem;
+    border: 1px solid rgb(255 255 255 / .35);
+    border-radius: 99px;
+    color: inherit;
+    font-size: .85rem;
+    font-weight: 740;
+    text-decoration: none;
+    transition: border-color var(--t-fast) ease, color var(--t-fast) ease;
+  }
+
+  .footer-social a:hover {
+    border-color: var(--merch-lime);
+    color: var(--merch-lime);
+  }
+
+  .footer-contacts {
+    justify-self: end;
+  }
+
+  .footer-contacts h2 {
+    margin-bottom: .22rem;
+    font-weight: 750;
+    font-size: 1rem;
+  }
+
+  .footer-phone {
+    display: inline-block;
+    color: var(--merch-paper);
+    font-size: clamp(1.35rem, 3.3cqi, 2.65rem);
+    font-weight: 850;
+    line-height: 1.15;
+    white-space: nowrap;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .footer-contacts ul {
+    display: grid;
+    gap: .6rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: #cecec9;
+    font-size: .93rem;
+    font-weight: 560;
+    line-height: 1.5;
+  }
+
+  .footer-contacts li > :is(a, span) {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .footer-contacts li > a { min-height: 24px; }
+
+  .footer-contacts li :global(svg) {
+    flex: none;
+    margin-top: .15rem;
+    color: var(--merch-lime);
+  }
+
+  .footer-contacts a:hover,
+  .footer-legal a:hover {
+    color: var(--merch-lime);
+  }
+
+  .back-to-products { display: inline-flex; align-items: center; min-height: 44px; margin-top: .5rem; color: var(--merch-lime); text-underline-offset: .22em; }
+  .footer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .6rem 1.4rem;
+    margin-top: clamp(1.9rem, 4.2cqi, 3.5rem);
+    padding-top: .85rem;
+    border-top: 1px solid rgb(255 255 255 / .2);
+    color: #cecec9;
+    font-size: .82rem;
+  }
+
+  .merch-footer a:focus-visible {
+    outline-color: var(--merch-lime);
+  }
+
+  .footer-name {
+    margin-top: clamp(1.65rem, 4.6cqi, 4.4rem);
+    color: var(--merch-lime);
+    font-size: 14.8cqi;
+    font-weight: 900;
+    line-height: .86;
+    letter-spacing: -.05em;
+    text-transform: uppercase;
+  }
+
+  .footer-name-line {
+    display: block;
+    padding-top: .06em;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .footer-plate, .footer-ink {
+    display: block;
+    width: max-content;
+  }
+
+  .footer-plate {
+    position: relative;
+  }
+
+  .footer-plate::before {
+    position: absolute;
+    inset: 0;
+    content: attr(data-word);
+    color: transparent;
+    -webkit-text-stroke: max(1px, .008em) var(--merch-lime);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .footer-name-line[data-arrive="done"] .footer-plate {
+      transform: translateY(var(--slit, 0em));
+      transition: transform 320ms var(--ease-out);
+    }
+
+    .footer-name-line {
+      --dry: polygon(-16% -20%, -15% -20%, 0% 120%, -16% 120%);
+      --wet: polygon(-16% -20%, 100% -20%, 116% 120%, -16% 120%);
+      --register: -.16em;
+    }
+    .footer-name-line:last-child {
+      --dry: polygon(116% -20%, 116% -20%, 116% 120%, 100% 120%);
+      --wet: polygon(0% -20%, 116% -20%, 116% 120%, -16% 120%);
+      --register: .16em;
+    }
+    .footer-name-line[data-arrive="waiting"] .footer-plate::before { opacity: .95; transform: translateX(var(--register)); }
+    .footer-name-line[data-arrive="waiting"] .footer-ink { clip-path: var(--dry); }
+    .footer-name-line[data-entered] .footer-plate::before {
+      animation: plate-register 1.45s var(--ease-drawer) both;
+    }
+    .footer-name-line[data-entered] .footer-ink {
+      animation: fill-plate 1.45s var(--ease-drawer) both;
+    }
+    @keyframes fill-plate {
+      0%, 12% { clip-path: var(--dry); }
+      100% { clip-path: var(--wet); }
+    }
+    @keyframes plate-register {
+      0% { opacity: .95; transform: translateX(var(--register)); }
+      64% { opacity: 1; transform: none; }
+      100% { opacity: 0; transform: none; }
+    }
+    .footer-logo[data-arrive="waiting"], .footer-brand p[data-arrive="waiting"],
+    .footer-phone[data-arrive="waiting"], .footer-social[data-arrive="waiting"] li { translate: var(--from,-.8rem) 0; opacity: .68; }
+    .footer-phone { --from: .4rem; }
+    .footer-logo[data-entered], .footer-brand p[data-entered],
+    .footer-phone[data-entered], .footer-social[data-entered] li { animation: align-footer .85s var(--ease-out) backwards; }
+    .footer-social[data-entered] li:nth-child(2) { animation-delay: .1s; }
+    .footer-social[data-entered] li:nth-child(3) { animation-delay: .2s; }
+    @keyframes align-footer { from { translate: var(--from,-.8rem) 0; opacity: .68; } }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .footer-name { --slit: .32em; }
+    .footer-name:hover { --slit: 0em; }
+  }
+
+  @media (max-width: 42rem) and (scripting: enabled) {
+    /* Keep the last line above the floating chat button at the end of the page. */
+    :global(.workshop-chat) ~ .merch-footer .footer-inner {
+      padding-bottom: calc(4.25rem + max(1.25rem, env(safe-area-inset-bottom)));
+    }
+  }
+
+  @media (max-width: 42rem) {
+    :global(.home-landing) .footer-inner { padding-top: 1.35rem; }
+    :global(.home-landing) .footer-phone { white-space: normal; }
+    :global(.home-landing) .footer-main { gap: .9rem; }
+    :global(.home-landing) .footer-brand p { margin-block: .4rem .8rem; }
+    :global(.home-landing) .footer-contacts ul { margin-top: .5rem; gap: .35rem; }
+    :global(.home-landing) .footer-legal { margin-top: .65rem; }
+    .footer-main { grid-template-columns: minmax(0, 1fr); }
+    .footer-contacts { justify-self: start; }
+    .footer-name { margin-top: 2rem; }
+  }
+</style>

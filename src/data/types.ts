@@ -36,7 +36,7 @@ export interface ServicePage {
   calcCategory: string;
   /** optional product id inside that category to preselect */
   calcProduct?: string;
-  /** hero image path under /public, e.g. "/img/showcase/tshirt.webp" */
+  /** hero image path under /public, e.g. "/img/products/tshirts-640.webp" */
   image: string;
   imageAlt: string;
   blocks: ServiceBlock[];
@@ -51,8 +51,11 @@ export interface PortfolioItem {
   /** path under /public */
   src: string;
   title: string;
+  /** Description of the visible photograph for search and assistive technology. */
+  alt?: string;
   /** e.g. "DTF-печать", "Сублимация" */
   tech: string;
+  example?: { caption: string; href: string; label: string };
   tags: string[];
 }
 

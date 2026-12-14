@@ -1,0 +1,82 @@
+---
+import type { NavLink } from '@/data/site';
+
+interface Props {
+  links: NavLink[];
+  path: string;
+}
+
+const { links, path } = Astro.props;
+---
+
+<ul class="catalog-links" role="list">
+  {links.map(({ href, label, children }) => (
+    <li>
+      <a class="catalog-link" {href} aria-current={path === href ? 'page' : undefined}><span>{label}</span></a>
+      {children && (
+        <ul class="catalog-children" role="list">
+          {children.map(child => (
+            <li><a class="catalog-link" href={child.href} aria-current={path === child.href ? 'page' : undefined}><span>{child.label}</span></a></li>
+          ))}
+        </ul>
+      )}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .catalog-links { padding-block: .6rem; }
+  .catalog-children {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline-start: .85rem;
+    margin: .15rem 0 .4rem;
+    border-left: 1px solid var(--menu-line);
+    color: #cececb;
+  }
+  .catalog-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .3em 1em .3em 0;
+    font-size: clamp(1rem, 1.31vw, 1.2rem);
+    letter-spacing: -.015em;
+    font-weight: 550;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  .catalog-children .catalog-link {
+    font-size: clamp(.94rem, 1.17vw, 1.075rem);
+    font-weight: 450;
+  }
+  .catalog-link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: .75em;
+    height: .58em;
+    background: currentColor;
+    clip-path: polygon(0 41%, 76% 41%, 53% 12%, 65% 0, 100% 50%, 65% 100%, 53% 88%, 76% 59%, 0 59%);
+    opacity: 0;
+    transform: translateX(-.2em);
+  }
+  .catalog-link:is(:hover, :focus-visible, [aria-current]) {
+    color: var(--merch-lime);
+  }
+  .catalog-link:is(:hover, :focus-visible, [aria-current]) span { translate: 1em; }
+  .catalog-link:is(:hover, :focus-visible, [aria-current])::before {
+    opacity: 1;
+    transform: none;
+  }
+  .catalog-link:focus-visible { outline-color: var(--merch-lime); outline-offset: 0; }
+  @media (min-width: 62rem) {
+    .catalog-link { min-height: 2.65rem; }
+    .catalog-children .catalog-link { min-height: 2.38rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .catalog-link { transition: color .18s; }
+    .catalog-link span { transition: translate .28s var(--ease-out); }
+    .catalog-link::before { transition: opacity .18s, transform .28s var(--ease-out); }
+  }
+</style>

@@ -1,7 +1,7 @@
 name: Test preview (GitHub Pages)
 
-# Test copy of the site for the owner: https://infecto2014-ai.github.io/msuvenirov2.0/
-# Updates on every push to main. Hidden from search engines (noindex + robots.txt Disallow).
+# Test copy of the site for the owner: https://infecto2014-ai.github.io/msuvenirov4.0/
+# Updates on every push to main and the working branch. Hidden from search engines (noindex + robots.txt Disallow).
 # Does not touch the production server.
 on:
   push:
@@ -27,11 +27,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
+      - run: npm ci --prefix server/photo-runtime --omit=dev --no-audit --no-fund
+      - run: npm ci --prefix server/push-runtime --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:preview
+        env:
+          OPERATOR_POSTAL_ADDRESS: ${{ vars.OPERATOR_POSTAL_ADDRESS }}
+      - run: npm run check:seo -- preview-dist
+      - run: npm run check:links -- preview-dist
       - run: node scripts/preview-rewrite.mjs "/${{ github.event.repository.name }}"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: preview-dist
 
   deploy:
     needs: build

@@ -1,941 +1,165 @@
 ---
-// B2B page «Компаниям»: informative and SEO-oriented, no prices and no calculator (owner, 02.11.2026).
-// Content — src/data/corporate.ts (shape: corporate.types.ts). The services.ts entry with the same slug is kept for menus/sitemap only.
+import WorkPhotoDialog from '@/components/WorkPhotoDialog.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import InkHero from '@/components/ink/InkHero.astro';
-import InkHead from '@/components/ink/InkHead.astro';
-import InkIcon from '@/components/ink/InkIcon.astro';
-import { pickIcon } from '@/components/ink/icons';
-import Reviews from '@/components/Reviews.astro';
-import FaqSection from '@/components/FaqSection.astro';
-import CtaBand from '@/components/CtaBand.astro';
-import ContactBlock from '@/components/ContactBlock.astro';
-import Icon from '@/components/Icon.astro';
-import { corporate as page } from '@/data/corporate';
-import { reviews } from '@/data/reviews';
+import ConceptHeader from '@/components/home-concept/ConceptHeader.astro';
+import MerchFooter from '@/components/home-concept/MerchFooter.astro';
+import { corporateLanding as page } from '@/data/corporate-landing';
+import { audiences, audienceImage } from '@/data/audiences';
+import { portfolio } from '@/data/portfolio';
+import { portfolioSrcset } from '@/lib/portfolio-srcset';
 import { site } from '@/data/site';
-import { BUSINESS_ID, breadcrumbs, faqPage } from '@/lib/schema';
+import { localService, breadcrumbs, faqPage } from '@/lib/schema';
+import '@/styles/merch-home.css';
+import '@/styles/corporate-team.css';
+import '@/styles/audiences.css';
 
-const slug = '/korporativnym-klientam';
-const crumbs = [
-  { name: 'Главная', href: '/' },
-  { name: 'Компаниям', href: slug },
+const path = '/korporativnym-klientam';
+const imageDir = '/images/corporate-team';
+const heroAlt = 'Поло, холщовый шоппер, кружка и блокнот с одним знаком в виде трёх синих волн';
+const photos = {
+  team: { file: 'team', alt: 'Чёрное поло с синими волнами на груди' },
+  kits: { file: 'gift', alt: 'Поло, кружка и блокнот с синими волнами в открытой подарочной коробке' },
+  events: { file: 'event', alt: 'Три круглых значка и бейдж на синей ленте с волнами' },
+};
+const works = ['corporate-polo', 'branded-caps', 'portfolio-7'].map((id) =>
+  portfolio.find(work => work.src === `/portfolio/${id}.webp`)!
+);
+const schema = [
+  breadcrumbs([{ name: 'Главная', href: '/' }, { name: 'Компаниям', href: path }]),
+  faqPage(page.faq),
+  localService({ name: page.title, description: page.description, url: path, image: imageDir + '/hero-1600.webp',
+    serviceType: 'Брендирование одежды и сувениров' }),
 ];
-
-// real client logos (client-3 is not used on purpose); white ones are darkened on the light band, as on the home page
-const clients: { src: string; alt: string; w: number; h: number; white?: boolean; square?: boolean; onLight?: string }[] = [
-  { src: '/img/clients/client-1.webp', alt: 'Россети', w: 260, h: 76, white: true },
-  { src: '/img/clients/client-6.webp', alt: 'БФУ имени И. Канта', w: 260, h: 143, white: true },
-  { src: '/img/clients/client-2.webp', alt: 'Арле Парк', w: 175, h: 70 },
-  { src: '/img/clients/client-4.webp', alt: 'Папаша Беппе', w: 84, h: 84, square: true },
-  { src: '/img/clients/client-5.webp', alt: 'Бойцовский клуб «Неудержимые»', w: 97, h: 84, square: true },
-  { src: '/img/clients/client-7.webp', alt: 'Systech', w: 260, h: 82, white: true },
-  { src: '/img/clients/client-8.webp', alt: 'Музей мороженого', w: 80, h: 84, square: true, onLight: '/img/clients/client-8-dark.webp' },
-];
-
-const dirIcon: Record<string, string> = {
-  merch: 'shirt',
-  uniform: 'user',
-  gifts: 'gift',
-  'welcome-pack': 'box',
-  'new-year': 'star',
-  events: 'image',
-  print: 'file',
-  awards: 'shield',
-};
-const audIcon = (t: string, i: number) =>
-  pickIcon(t, i, [
-    [/кафе|ресторан/, 'tag'],
-    [/магазин|ритейл/, 'bag'],
-    [/вуз|школ/, 'pencil'],
-    [/спорт/, 'star'],
-    [/медиц|клиник/, 'heart'],
-    [/it/, 'calc'],
-    [/строит|энерг/, 'bolt'],
-    [/ивент|организатор/, 'camera'],
-    [/гос|музе/, 'building'],
-  ], ['building']);
-// calm photos instead of the neon showcase renders (Ink look); other directions keep their real work photos
-const dirPhoto: Record<string, string> = {
-  merch: '/img/products/tshirts-1200.webp',
-  gifts: '/img/products/mugs-1200.webp',
-  'welcome-pack': '/portfolio/shopper-bags.webp',
-  events: '/portfolio/portfolio-20.webp',
-  print: '/img/products/business-cards-1200.webp',
-};
-const procIcons = ['chat', 'layers', 'pencil', 'shirt', 'box', 'file'];
-const termIcons = ['file', 'pencil', 'card', 'box', 'check', 'pencil', 'shield', 'bolt'];
-
-// band tones alternate white / light grey; the navy panel («Условия») is the only dark band besides the closing CTA
-let flip = 0;
-const tone = () => (flip++ % 2 === 0 ? 'band' : 'band band-tint');
-
-// reviews about companies are rare; filter only when there are enough of them
-const reviewKeys = ['компан', 'команд', 'логотип', 'корпорат', 'сотрудник'];
-const companyReviews = reviews.filter((r) => reviewKeys.some((k) => r.text.toLowerCase().includes(k))).length;
-
-const serviceLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Service',
-  name: page.h1,
-  description: page.description,
-  serviceType: 'Брендирование продукции для компаний',
-  url: `${site.url}${slug}`,
-  areaServed: { '@type': 'City', name: site.address.city },
-  provider: { '@id': BUSINESS_ID },
-  hasOfferCatalog: {
-    '@type': 'OfferCatalog',
-    name: 'Направления брендирования',
-    itemListElement: page.directions.map((d) => ({ '@type': 'OfferCatalog', name: d.title, description: d.lead })),
-  },
-};
 ---
-
-<BaseLayout title={page.title} description={page.description} path={slug} image={page.heroImage} schema={[breadcrumbs(crumbs), serviceLd, faqPage(page.faq)]}>
-  <!-- ============ first screen ============ -->
-  <InkHero crumbs={crumbs} h1={page.h1} mark="мерч" long eyebrow="Компаниям и организациям" lead={page.lead}>
-    <button type="button" class="ib ib-main" data-order="Запрос КП для компании"><span>Запросить<span class="long"> коммерческое предложение</span><span class="short"> КП</span></span> <span class="ib-go" aria-hidden="true"><Icon name="arrow" size={16} /></span></button>
-    <a class="ib ib-glass" href={site.social.telegram} target="_blank" rel="noopener"><span class="ib-ico" aria-hidden="true"><Icon name="telegram" size={16} /></span> <span><span class="long">Написать в </span>Telegram</span></a>
-    <a class="kh-pdf" href="/kp-msuvenirov.pdf" download="КП Мастерская сувениров.pdf"><Icon name="upload" size={18} /> Скачать коммерческое предложение (PDF)</a>
-    <figure slot="aside" class="kh-photo">
-      <img src={page.heroImage} alt={page.heroImageAlt} width="720" height="720" fetchpriority="high" decoding="async" />
-      <ul class="kh-hl">
-        {page.highlights.map((h) => <li><span class="kh-ck" aria-hidden="true"><Icon name="check" size={14} /></span>{h}</li>)}
-      </ul>
-    </figure>
-  </InkHero>
-
-  <!-- ============ clients + table of contents ============ -->
-  <div class={tone()}>
-    <section class="wrap kc" aria-label="Нам доверяют">
-      <p class="kc-title">Нам доверяют</p>
-      <ul class="kc-row">
-        {
-          clients.map((c) => (
-            <li class:list={{ 'is-white': c.white, 'is-square': c.square }}>
-              <img src={c.onLight ?? c.src} alt={c.alt} title={c.alt} width={c.w} height={c.h} loading="lazy" decoding="async" />
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-    <nav class="wrap toc" aria-label="Направления">
-      <p class="toc-label">Что брендируем</p>
-      <ul class="toc-list">
-        {
-          page.directions.map((d) => (
-            <li>
-              <a href={`#${d.id}`}>
-                <span class="ico" aria-hidden="true"><InkIcon name={dirIcon[d.id] ?? 'star'} size={20} /></span>
-                <span>{d.title}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
-  </div>
-
-  <!-- ============ directions ============ -->
-  {
-    page.directions.map((d, i) => (
-      <div class={tone()}>
-        <section id={d.id} class:list={['section', 'dir', { 'dir-flip': i % 2 === 1 }]} aria-labelledby={`${d.id}-h`}>
-          <div class="wrap dir-box">
-            <div class="dir-media">
-              <img src={dirPhoto[d.id] ?? d.image} alt={d.imageAlt} width="560" height="600" loading="lazy" decoding="async" />
-            </div>
-            <div class="dir-text">
-              <InkHead icon={dirIcon[d.id] ?? 'star'} eyebrow="Компаниям" id={`${d.id}-h`} title={d.title} />
-              <p class="dir-lead">{d.lead}</p>
-              <div class="dir-cols">
-                <div class="glass">
-                  <h3 class="dir-h3">Что брендируем</h3>
-                  <ul class="dir-items">
-                    {d.items.map((it) => (
-                      <li>{it}</li>
-                    ))}
-                  </ul>
-                </div>
-                {d.useCases && d.useCases.length > 0 && (
-                  <div class="glass">
-                    <h3 class="dir-h3">Для чего</h3>
-                    <ul class="dir-items">
-                      {d.useCases.map((u) => (
-                        <li>{u}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-              {d.links && d.links.length > 0 && (
-                <ul class="dir-links">
-                  {d.links.map((l) => (
-                    <li>
-                      <a href={l.href}>
-                        {l.label} <Icon name="arrow" size={16} />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </section>
-      </div>
-    ))
-  }
-
-  <!-- ============ audiences ============ -->
-  <div class={tone()}>
-    <section class="section" aria-labelledby="aud-h">
-      <div class="wrap">
-        <InkHead icon="building" eyebrow="С кем работаем" id="aud-h" title="Делаем мерч для разных отраслей" mark="разных отраслей">
-          <p class="sub">От небольших кафе до университетов и энергетических компаний — подбираем изделия под задачу и бюджет.</p>
-        </InkHead>
-        <ul class="aud-grid">
-          {
-            page.audiences.map((a, i) => (
-              <li class="glass">
-                <span class="ico" aria-hidden="true"><InkIcon name={audIcon(a.title.toLowerCase(), i)} size={22} /></span>
-                <h3>{a.title}</h3>
-                <p>{a.text}</p>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </section>
-  </div>
-
-  <!-- ============ process ============ -->
-  <div class={tone()}>
-    <section class="section" aria-labelledby="proc-h">
-      <div class="wrap">
-        <InkHead icon="layers" eyebrow="Как мы работаем" id="proc-h" title="От заявки до готового тиража" mark="готового тиража" />
-        <ol class="proc">
-          {
-            page.process.map((p, i) => (
-              <li class="glass">
-                <span class="ico" aria-hidden="true"><InkIcon name={procIcons[i % procIcons.length]} size={22} /></span>
-                <h3>{p.title}</h3>
-                <p>{p.text}</p>
-              </li>
-            ))
-          }
-        </ol>
-        <button type="button" class="proc-cta" data-order="Запрос КП для компании">Начать с заявки <span aria-hidden="true">→</span></button>
-      </div>
-    </section>
-  </div>
-
-  <!-- ============ terms: navy panel ============ -->
-  <div class="band band-ink">
-    <section class="section terms" aria-labelledby="terms-h">
-      <div class="wrap">
-        <InkHead icon="shield" eyebrow="Условия" id="terms-h" title="Условия для компаний" mark="компаний" dark>
-          <p class="sub">Документы, оплата и гарантии — всё, что нужно бухгалтерии и закупкам.</p>
-        </InkHead>
-        <ul class="terms-list">
-          {
-            page.terms.map((t, i) => (
-              <li>
-                <span class="ico ico-w" aria-hidden="true"><InkIcon name={termIcons[i % termIcons.length]} size={20} /></span>
-                <div>
-                  <h3>{t.title}</h3>
-                  <p>{t.text}</p>
-                </div>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </section>
-  </div>
-
-  <!-- ============ cases ============ -->
-  {
-    page.cases.length > 0 && (
-      <div class="band">
-        <section class="section" aria-labelledby="cases-h">
-          <div class="wrap">
-            <InkHead icon="camera" eyebrow="Кейсы" id="cases-h" title="Что мы уже сделали для компаний" mark="для компаний">
-              <a class="all-link" href="/portfolio">Все работы <Icon name="arrow" size={16} /></a>
-            </InkHead>
-            <ul class="cases">
-              {page.cases.map((c) => (
-                <li class="case">
-                  <div class="case-img">
-                    <img src={c.image} alt={c.title} width="480" height="420" loading="lazy" decoding="async" />
-                  </div>
-                  <div class="case-body">
-                    <h3>{c.title}</h3>
-                    <p>{c.text}</p>
-                    <ul class="case-tags">
-                      {c.tags.map((t) => (
-                        <li>{t}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      </div>
-    )
-  }
-
-  <div class="band band-tint">
-    {companyReviews >= 3 ? <Reviews keywords={reviewKeys} title="Отзывы клиентов" /> : <Reviews />}
-  </div>
-
-  <!-- ============ SEO text ============ -->
-  <div class="band">
-    <section class="section seo-text" aria-labelledby="seo-h">
-      <div class="wrap">
-        <InkHead icon="file" eyebrow="О работе с компаниями" id="seo-h" title={page.seo.title} />
-        <input type="checkbox" id="seo-more" class="seo-toggle" />
-        <div class="seo-cols">
-          {
-            page.seo.sections.map((s) => (
-              <div class="glass">
-                <h3>{s.title}</h3>
-                {s.paragraphs.map((p) => (
-                  <p>{p}</p>
-                ))}
-              </div>
-            ))
-          }
+<BaseLayout title={page.title} description={page.description} path={path} schema={schema} shareImage={imageDir + '/hero-1600.webp'} shareImageAlt={heroAlt} homeConcept>
+  <link slot="head" rel="preload" media="(min-width: 45.01rem)" href="/editor-module/src/fonts/oswald-ui.woff2" as="font" type="font/woff2" crossorigin />
+  <ConceptHeader slot="header" />
+  <div class="team-page">
+    <section class="team-hero" aria-labelledby="team-title">
+      <header class="team-wrap">
+        <h1 class="team-display" id="team-title">{page.h1}</h1>
+        <div class="team-hero-line">
+          <p>{page.lead}</p>
+          <a class="team-button" data-order="" data-corporate-inquiry="" data-follow-direction href={site.phoneHref}>
+            {page.request.button} <span aria-hidden="true">↗</span>
+          </a>
         </div>
-        <label for="seo-more" class="seo-more-btn">Читать полностью</label>
+      </header>
+      <figure class="team-cover">
+        <img src={imageDir + '/hero-1600.webp'} srcset={`${imageDir}/hero-800.webp 800w, ${imageDir}/hero-1600.webp 1600w`}
+          sizes="100vw" width="1600" height="683" fetchpriority="high"
+          alt={heroAlt} />
+        <figcaption>Пример оформления мерча</figcaption>
+      </figure>
+    </section>
+
+    <section class="team-directions team-wrap" aria-labelledby="directions-title">
+      <div class="team-choice">
+        <h2 class="team-display" id="directions-title">Что нужно вашей компании?</h2>
+        <fieldset class="team-options">
+          <legend class="visually-hidden">Выберите направление</legend>
+          {page.directions.map((d, i) => (
+            <label>
+              <input type="radio" name="team-direction" value={d.id} data-title={d.title} checked={i === 0} />
+              <span>{d.title}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <div class="team-previews">
+        {page.directions.map(d => (
+          <article class="team-panel" data-panel={d.id} aria-labelledby={'about-' + d.id}>
+            <img src={`${imageDir}/${photos[d.id].file}.webp`} width="1000" height="600" loading="lazy" decoding="async" alt={photos[d.id].alt} />
+            <h3 id={'about-' + d.id} class="team-panel-heading">{d.title}</h3>
+            <p>{d.lead}</p>
+            <div class="team-related">
+              {d.links.map(link => <a href={link.href}>{link.label}</a>)}
+            </div>
+            <a class="team-text-action" data-order="" data-corporate-inquiry={d.title} href={site.phoneHref}>
+              {page.request.button} <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+        ))}
       </div>
     </section>
-  </div>
 
-  <div class="band band-tint faq-cta">
-    <FaqSection items={page.faq} title="Вопросы от компаний" />
-    <CtaBand title="Нужен мерч или подарки к сроку?" text="Опишите задачу — подберём изделия, подготовим макеты с вашим логотипом и пришлём коммерческое предложение." />
-  </div>
+    <section class="aud-hub team-wrap" aria-labelledby="aud-hub-title">
+      <h2 class="team-display" id="aud-hub-title">Для кого печатаем</h2>
+      <ul class="aud-cards" role="list">{audiences.map(item => (
+        <li><a href={'/' + item.slug}>
+          <figure><img src={audienceImage(item.image, 720)} alt="" width="720" height="480" loading="lazy" decoding="async" />
+            <figcaption>Пример оформления</figcaption></figure>
+          <h3>{item.label} <span aria-hidden="true">↗</span></h3>
+          <p>{item.teaser}</p>
+        </a></li>
+      ))}</ul>
+    </section>
 
-  <div class="band">
-    <ContactBlock />
+    <section class="team-works" aria-labelledby="team-works-title">
+      <div class="team-wrap">
+        <header class="team-works-header">
+          <h2 class="team-display" id="team-works-title">Наши работы</h2>
+          <a href="/portfolio">Все работы <span aria-hidden="true">↗</span></a>
+        </header>
+        <ul role="list" class="team-gallery">
+          {works.map((work, index) => (
+            <li><figure>
+              <a data-work-photo data-title={work.title} href={work.src} aria-label={`Открыть фото: ${work.title}`}>
+                <img src={work.src} srcset={portfolioSrcset(work.src)}
+                  sizes={`auto, (max-width: 45rem) ${index === 0 ? '92vw' : '45vw'}, (min-width: 90rem) 27rem, 31vw`}
+                  alt={work.alt ?? work.title} loading="lazy" decoding="async" width="480" height="360" />
+              </a>
+              <figcaption>{work.title}</figcaption>
+            </figure></li>
+          ))}
+        </ul>
+        <WorkPhotoDialog />
+      </div>
+    </section>
+
+    <section class="team-info team-wrap" aria-labelledby="team-terms-title">
+      <div class="team-terms">
+        <h2 class="team-display" id="team-terms-title">Заказ для компании</h2>
+        <div class="team-term-list">
+          {page.terms.map(term => <div><h3>{term.title}</h3><p>{term.text}</p></div>)}
+          <div id="kp">
+            <h3>Что войдёт в коммерческое предложение</h3>
+            <ul class="aud-brief">{page.quoteExample.map(item => <li>{item}</li>)}</ul>
+          </div>
+        </div>
+      </div>
+      <div class="team-faq">
+        <h2 class="team-display">Частые вопросы</h2>
+        <div>
+          {page.faq.map(item => <details><summary>{item.q}<span aria-hidden="true"></span></summary><p>{item.a}</p></details>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="team-request team-wrap" aria-labelledby="team-request-title">
+      <div><h2 class="team-display" id="team-request-title">{page.request.title}</h2><p>{page.request.text}</p></div>
+      <a class="team-button" data-order="" data-corporate-inquiry="" data-follow-direction href={site.phoneHref}>
+        {page.request.button} <span aria-hidden="true">↗</span>
+      </a>
+    </section>
   </div>
+  <MerchFooter slot="footer" />
 </BaseLayout>
 
-<style>
-  /* ---------- first screen: photo with navy glass list ---------- */
-  .short {
-    display: none;
-  }
-  .kh-pdf {
-    flex-basis: 100%;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    font-weight: 600;
-    font-size: 0.95rem;
-    color: var(--navy, #14213d);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .kh-pdf :global(svg) {
-    transform: rotate(180deg);
-  }
-  .kh-photo {
-    position: relative;
-    margin: 0;
-    border-radius: 28px;
-    overflow: clip;
-    background: #e5e5e5;
-    box-shadow: 0 22px 44px -32px rgba(20, 33, 61, 0.5);
-  }
-  .kh-photo img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1 / 0.95;
-    object-fit: cover;
-  }
-  .kh-hl {
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    bottom: 14px;
-    list-style: none;
-    margin: 0;
-    padding: 16px 18px;
-    display: grid;
-    gap: 8px;
-    border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(20, 33, 61, 0.84);
-    -webkit-backdrop-filter: saturate(1.3) blur(18px);
-    backdrop-filter: saturate(1.3) blur(18px);
-    color: #fff;
-    font-size: 0.9rem;
-    font-weight: 500;
-  }
-  .kh-hl li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .kh-ck {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #fff;
-    color: var(--navy, #14213d);
-  }
-
-  .faq-cta {
-    padding-bottom: var(--section);
-  }
-
-  /* ---------- shared bits ---------- */
-  .glass {
-    border-radius: 28px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    background: rgba(255, 255, 255, 0.78);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 22px 44px -32px rgba(20, 33, 61, 0.4);
-    outline: 1px solid #e5e5e5;
-    outline-offset: -1px;
-  }
-  .ico {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--navy, #14213d);
-    color: #fff;
-  }
-  .ico-w {
-    background: #fff;
-    color: var(--navy, #14213d);
-  }
-  .sub {
-    max-width: 60ch;
-    color: var(--muted);
-    font-size: 1.05rem;
-  }
-  .band-ink .sub {
-    color: rgba(255, 255, 255, 0.78);
-  }
-  .all-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    font-weight: 600;
-    color: var(--navy, #14213d);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-
-  /* ---------- clients ---------- */
-  .kc {
-    display: flex;
-    align-items: center;
-    gap: 32px;
-    padding-block: clamp(36px, 4.5vw, 56px) 8px;
-  }
-  .kc-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    flex: none;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--navy, #14213d);
-  }
-  .kc-title::before {
-    content: '';
-    width: 24px;
-    height: 2px;
-    border-radius: 2px;
-    background: currentColor;
-  }
-  .kc-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px 34px;
-    flex: 1;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .kc-row img {
-    display: block;
-    height: 34px;
-    width: auto;
-    max-width: 130px;
-    object-fit: contain;
-    filter: grayscale(1) contrast(0.9);
-    opacity: 0.6;
-    transition: opacity 0.2s ease, filter 0.2s ease;
-  }
-  .kc-row .is-square img {
-    height: 50px;
-  }
-  .kc-row .is-white img {
-    filter: brightness(0);
-    opacity: 0.5;
-  }
-  @media (hover: hover) {
-    .kc-row li:hover img {
-      filter: none;
-      opacity: 1;
-    }
-    .kc-row li.is-white:hover img {
-      filter: brightness(0);
-      opacity: 0.85;
-    }
-  }
-
-  /* ---------- table of contents: glass tiles with icons ---------- */
-  .toc {
-    padding-block: clamp(28px, 4vw, 44px) clamp(40px, 5vw, 64px);
-  }
-  .toc-label {
-    margin: 0 0 14px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-  }
-  .toc-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 10px;
-  }
-  .toc-list li {
-    display: flex;
-  }
-  .toc-list a {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 64px;
-    padding: 10px 16px 10px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    background: rgba(255, 255, 255, 0.78);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 22px 44px -32px rgba(20, 33, 61, 0.4);
-    outline: 1px solid #e5e5e5;
-    outline-offset: -1px;
-    color: var(--ink);
-    font-weight: 600;
-    font-size: 0.92rem;
-    line-height: 1.25;
-    text-decoration: none;
-    transition: background-color 0.2s ease;
-  }
-  .toc-list a:hover {
-    background: #fff;
-    color: var(--ink);
-  }
-
-  /* ---------- directions ---------- */
-  .dir {
-    scroll-margin-top: 90px;
-    padding-block: clamp(40px, 5.5vw, 76px);
-  }
-  .dir-box {
-    display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: clamp(28px, 5vw, 72px);
-    align-items: center;
-  }
-  .dir-flip .dir-box {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  }
-  .dir-flip .dir-media {
-    order: 2;
-  }
-  .dir-media img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1 / 1.05;
-    object-fit: cover;
-    border-radius: 28px;
-    background: #e5e5e5;
-    box-shadow: 0 22px 44px -32px rgba(20, 33, 61, 0.5);
-  }
-  .dir-text :global(.ih) {
-    margin-bottom: 16px;
-  }
-  .dir-text :global(.ih h2) {
-    max-width: 24ch;
-    font-size: clamp(1.7rem, 2.8vw, 2.4rem);
-  }
-  .dir-lead {
-    max-width: 60ch;
-    margin: 0 0 20px;
-    font-size: 1.05rem;
-    line-height: 1.6;
-    color: var(--ink-2);
-  }
-  .dir-cols {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 12px;
-  }
-  .dir-cols .glass {
-    padding: 20px 22px;
-  }
-  .dir-h3 {
-    margin: 0 0 10px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-  }
-  .dir-items {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 8px;
-    font-size: 0.95rem;
-    line-height: 1.4;
-  }
-  .dir-items li {
-    position: relative;
-    padding-left: 22px;
-  }
-  .dir-items li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.1em;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--navy, #14213d) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 10px no-repeat;
-  }
-  .dir-links {
-    list-style: none;
-    margin: 18px 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .dir-links a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 999px;
-    border: 1px solid rgba(20, 33, 61, 0.18);
-    background: rgba(255, 255, 255, 0.7);
-    color: var(--navy, #14213d);
-    font-weight: 600;
-    font-size: 0.92rem;
-    text-decoration: none;
-    transition: background-color 0.2s ease;
-  }
-  .dir-links a:hover {
-    background: #fff;
-    color: var(--navy, #14213d);
-  }
-
-  /* ---------- audiences / process: glass cards with icons ---------- */
-  .aud-grid,
-  .proc {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .aud-grid li,
-  .proc li {
-    display: grid;
-    align-content: start;
-    gap: 8px;
-    padding: 24px;
-  }
-  .aud-grid h3,
-  .proc h3 {
-    margin: 6px 0 0;
-    font-size: 1.12rem;
-    line-height: 1.25;
-  }
-  .aud-grid p,
-  .proc p {
-    margin: 0;
-    font-size: 0.95rem;
-    line-height: 1.55;
-    color: var(--ink-2);
-  }
-  .proc-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 52px;
-    margin-top: 24px;
-    padding: 0 26px;
-    border: 1px solid rgba(20, 33, 61, 0.18);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.7);
-    color: var(--navy, #14213d);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-  }
-  .proc-cta:hover {
-    background: #fff;
-  }
-
-  /* ---------- terms: glass tiles on the navy panel ---------- */
-  .terms-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .terms-list li {
-    display: grid;
-    align-content: start;
-    gap: 12px;
-    padding: 20px;
-    border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.06);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-  }
-  .terms-list h3 {
-    margin: 0 0 6px;
-    font-size: 1rem;
-    line-height: 1.3;
-    color: #fff;
-  }
-  .terms-list p {
-    margin: 0;
-    font-size: 0.88rem;
-    line-height: 1.5;
-    color: rgba(255, 255, 255, 0.72);
-  }
-
-  /* ---------- cases ---------- */
-  .cases {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .case {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    overflow: clip;
-    border-radius: 28px;
-    border: 1px solid #e5e5e5;
-    background: #fff;
-    box-shadow: 0 22px 44px -32px rgba(20, 33, 61, 0.4);
-  }
-  .case-img img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1.15;
-    object-fit: cover;
-    background: #f2f2f2;
-  }
-  .case-body {
-    display: grid;
-    align-content: start;
-    gap: 8px;
-    padding: 18px 20px 20px;
-  }
-  .case h3 {
-    margin: 0;
-    font-size: 1.05rem;
-    line-height: 1.3;
-  }
-  .case p {
-    margin: 0;
-    font-size: 0.92rem;
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-  .case-tags {
-    list-style: none;
-    margin: 4px 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .case-tags li {
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: #f2f2f2;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--navy, #14213d);
-  }
-
-  /* ---------- SEO text ---------- */
-  .seo-cols {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .seo-cols .glass {
-    padding: 26px;
-  }
-  .seo-cols h3 {
-    margin: 0 0 10px;
-    font-size: 1.1rem;
-  }
-  .seo-cols p {
-    margin: 0 0 8px;
-    color: var(--ink-2);
-    font-size: 0.96rem;
-    line-height: 1.6;
-  }
-  .seo-toggle,
-  .seo-more-btn {
-    display: none;
-  }
-
-  @media (max-width: 1100px) {
-    .aud-grid,
-    .proc {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .terms-list,
-    .cases {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .kc {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 16px;
-    }
-    .kc-row {
-      justify-content: flex-start;
-    }
-    .dir-box {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .dir-flip .dir-box {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .dir-flip .dir-media {
-      order: 0;
-    }
-    .dir-media img {
-      aspect-ratio: 1.5;
-    }
-  }
-  @media (max-width: 760px) {
-    .short {
-      display: inline;
-    }
-    .long {
-      display: none;
-    }
-    .kh-photo {
-      border-radius: 22px;
-    }
-    .kh-photo img {
-      aspect-ratio: 1.4;
-    }
-    .kh-hl {
-      position: static;
-      border-radius: 0;
-      border: 0;
-      background: var(--navy, #14213d);
-    }
-    .toc-list {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
-    }
-    .aud-grid,
-    .proc,
-    .terms-list,
-    .cases {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
-    }
-    .aud-grid li,
-    .proc li {
-      padding: 18px;
-      border-radius: 22px;
-    }
-    .dir {
-      padding-block: 32px;
-    }
-    .dir-media img {
-      border-radius: 22px;
-    }
-    .case {
-      border-radius: 22px;
-    }
-    .seo-cols {
-      grid-template-columns: 1fr;
-      gap: 10px;
-      max-height: 230px;
-      overflow: hidden;
-      -webkit-mask-image: linear-gradient(#000 60%, transparent);
-      mask-image: linear-gradient(#000 60%, transparent);
-    }
-    .seo-cols .glass {
-      padding: 18px;
-      border-radius: 22px;
-    }
-    .seo-toggle:checked + .seo-cols {
-      max-height: none;
-      -webkit-mask-image: none;
-      mask-image: none;
-    }
-    .seo-more-btn {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      margin-top: 8px;
-      font-weight: 700;
-      text-decoration: underline;
-      cursor: pointer;
-    }
-    .seo-toggle:checked ~ .seo-more-btn {
-      display: none;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .toc-list a,
-    .dir-links a {
-      transition: none;
-    }
-  }
-</style>
+<script>
+  const options = document.querySelector<HTMLFieldSetElement>('.team-options');
+  if (options) {
+    const actions = document.querySelectorAll<HTMLElement>('[data-follow-direction], [data-concept-header] [data-order]');
+    const update = () => {
+      const selected = options.querySelector<HTMLInputElement>('input:checked');
+      for (const action of actions) action.dataset.corporateInquiry = selected?.dataset.title ?? '';
+    };
+    options.addEventListener('change', update);
+    options.addEventListener('click', update);
+    const headerButton = document.querySelector<HTMLElement>('[data-concept-header] [data-order]');
+    if (headerButton) headerButton.dataset.corporateInquiry = '';
+    window.addEventListener('pageshow', () => {
+      if (options.querySelector('input:checked:not([checked])')) update();
+    });
+  }
+</script>

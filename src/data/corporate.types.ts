@@ -37,3 +37,4 @@ export interface CorporatePage {
   /** things the owner must confirm before launch (shown nowhere, for us) */
   todo: string[];
 }
+

@@ -1,0 +1,119 @@
+.rp-shell {
+  width: 100%;
+  max-width: var(--layout-max);
+  margin-inline: auto;
+  padding-inline: clamp(1.125rem, 4.2vw, 4.75rem);
+}
+.rp-hero { padding-block: 1.6rem 2rem; }
+.rp-crumbs { display: flex; gap: .7rem; font-size: .875rem; color: var(--merch-muted); }
+.rp-crumbs a { text-underline-offset: 4px; }
+.rp-intro { display: flex; justify-content: space-between; align-items: end; gap: 3rem; padding-block: 2rem 0; }
+.rp-intro h1 {
+  width: fit-content;
+  font-family: 'Merch Oswald', var(--font);
+  font-size: clamp(3.75rem, 8vw, 7.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.05em;
+  text-transform: uppercase;
+  transform: skewX(-13deg);
+  transform-origin: left bottom;
+}
+.rp-intro-copy { max-width: 23rem; padding-bottom: .4rem; }
+.rp-intro-copy p { font-size: clamp(1.125rem, 2vw, 1.8rem); line-height: 1.35; letter-spacing: -.035em; }
+.rp-text-link { text-decoration: none; display: inline-flex; align-items: center; gap: 2rem; min-height: 44px; margin-top: 1rem; border-bottom: 2px solid var(--merch-ink); font-size: .875rem; font-weight: 600; }
+.rp-text-link span { font-size: 1.4rem; }
+
+.rp-platforms { padding-block: clamp(3rem, 5vw, 5rem); }
+.rp-platforms-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.75rem; }
+.rp-platforms-heading h2 { font-size: 1.125rem; font-weight: 600; }
+.rp-ratings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
+.rp-ratings li { border-top: 2px solid var(--merch-ink); }
+.rp-ratings a { text-decoration: none; display: block; padding-top: 1rem; }
+.rp-platform-name { display: flex; align-items: center; justify-content: space-between; font-size: 1rem; font-weight: 500; }
+.rp-platform-name>span { font-size: 1.5rem; }
+.rp-score { display: flex; align-items: baseline; gap: .75rem; margin-top: .5rem; }
+.rp-score strong { font-family: 'Merch Oswald', var(--font); font-size: clamp(4rem, 7vw, 7rem); font-weight: 600; letter-spacing: -.055em; line-height: 1.25; }
+.rp-score>span { font-size: .875rem; color: var(--merch-muted); }
+.rp-leave { padding-block: clamp(3.5rem, 6vw, 6rem) 1.5rem; background: #eeefeb; scroll-margin-top: 1rem; }
+.rp-leave-inner { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 4rem; }
+.rp-leave h2 { width: fit-content; font-family: 'Merch Oswald', var(--font); font-size: clamp(2.8rem, 5.5vw, 5.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -.045em; transform: skewX(-13deg); transform-origin: left bottom; }
+.rp-leave-inner>div>p { max-width: 34rem; margin-top: 1.5rem; font-size: 1rem; line-height: 1.6; color: var(--merch-muted); }
+.rp-place-links { display: grid; gap: .75rem; }
+.rp-button { text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; background: var(--merch-lime); font-size: 1rem; font-weight: 600; }
+.rp-button>span[aria-hidden] { font-size: 1.5rem; line-height: 1; }
+.rp-leave-inner .rp-leave-actions>p { font-size: .8125rem; max-width: 25rem; }
+.rp-feedback { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-top: 3.5rem; padding-block: 1.5rem .5rem; position: relative; font-size: .875rem; }
+.rp-feedback::before { content: ''; position: absolute; top: 0; left: clamp(1.125rem, 4.2vw, 4.75rem); right: clamp(1.125rem, 4.2vw, 4.75rem); height: 1px; background: #c4c4bc; }
+.rp-feedback a { display: inline-flex; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .rp-button:hover { background: #b8ec00; }
+  .rp-ratings a:hover .rp-platform-name { text-decoration: underline; text-underline-offset: 5px; }
+}
+@media (max-width: 64rem) {
+  .rp-intro { gap: 2rem; }
+  .rp-intro h1 { font-size: clamp(4rem, 9vw, 6rem); }
+  .rp-intro-copy { max-width: 20rem; }
+  .rp-leave-inner { gap: 2rem; }
+}
+@media (max-width: 44.99rem) {
+  .rp-hero { padding-top: 1rem; }
+  .rp-intro { display: block; padding-block: 1.5rem 0; }
+  .rp-intro h1 { font-size: clamp(3rem, 14vw, 6rem); }
+  .rp-intro-copy { max-width: 25rem; margin-top: 1.5rem; }
+  .rp-intro-copy p { font-size: 1.125rem; }
+  .rp-intro-copy p br { display: none; }
+  .rp-text-link { text-decoration: none; margin-top: .65rem; }
+
+  .rp-platforms-heading { display: block; }
+  .rp-ratings { gap: .8rem; }
+  .rp-platform-name { min-height: 2.6rem; font-size: .8125rem; align-items: start; gap: .25rem; }
+  .rp-platform-name>span { font-size: 1rem; }
+  .rp-score { display: block; margin-top: .75rem; }
+  .rp-score strong { display: block; font-size: 3.75rem; line-height: 1; }
+  .rp-score>span { display: block; margin-top: .35rem; font-size: .8125rem; }
+  .rp-leave-inner { grid-template-columns: 1fr; gap: 2rem; }
+  .rp-leave h2 { font-size: clamp(2.6rem, 10vw, 4.5rem); }
+  .rp-feedback { display: block; margin-top: 2.5rem; }
+  .rp-feedback a { margin-top: .5rem; }
+  .rp-button { text-decoration: none; padding: 1rem; font-size: .875rem; }
+}
+
+.rp-intro h1 { position: relative; isolation: isolate; }
+.rp-intro h1::after { content: ''; position: absolute; z-index: -1; inset: auto -.02em .02em .015em; height: .16em; background: var(--merch-lime); transform: rotate(-2deg); }
+
+.rg-gallery { padding-block: clamp(1.5rem, 3.5vw, 3.5rem); background: #eeefeb; }
+.rg-gallery .gallery-filters { margin-bottom: 1.5rem; }
+.rg-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.85rem,1.35vw,1.5rem); }
+.rg-card:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.25rem, 2vw, 2rem);
+  background: var(--merch-paper);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+.rg-card:first-child, .rg-card[data-featured] { background: var(--merch-ink); color: var(--merch-paper); }
+.rg-byline, .rg-signature { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.rg-byline a { display: inline-flex; min-height: 44px; align-items: center; gap: .4rem; font-size: .875rem; text-decoration: none; }
+.rg-byline a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.rg-mark { font: 800 4.5rem/1 var(--font); height: .53em; color: #d3d5ce; user-select: none; }
+.rg-card:is(:first-child,[data-featured]) .rg-mark { color: var(--merch-lime); }
+.rg-quote { margin: 1.1rem 0 0; font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.5; letter-spacing: -.015em; }
+.rg-grid[data-ready] .rg-quote:not([data-expanded]) p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.rg-toggle { background: none; border: 0; padding: 0; min-height: 44px; align-self: start; color: inherit; font: 600 .875rem var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.rg-signature { margin-top: auto; padding-top: 1.5rem; flex-wrap: wrap; }
+.rg-signature h2 { font: 650 1rem/1.35 var(--font); }
+.rg-signature p { font-size: .8125rem; opacity: .8; }
+.rg-card:is(:first-child,[data-featured]) :focus-visible { outline-color: var(--merch-lime); }
+@media (max-width: 64rem) { .rg-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 39.99rem) { .rg-grid { grid-template-columns: minmax(0,1fr); } }
+
+.rp-sources { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding-block: 1.5rem; }
+.rp-sources p { max-width: 62ch; font-size: .94rem; line-height: 1.45; color: var(--merch-muted); }
+.rp-ratings small { display: block; color: var(--merch-muted); margin-top: .5rem; font-size: .8rem; }

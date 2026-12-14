@@ -1,0 +1,266 @@
+@font-face {
+  font-family: 'Merch Oswald';
+  src: url('/fonts/merch/oswald-variable.ttf') format('truetype');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+  /* Codepoints in the original Oswald cmap absent from oswald-ui.woff2.
+     Keep these faces disjoint so FontFaceSet.load selects only the required file. */
+  unicode-range: U+000D,U+00A1-00AA,U+00AC,U+00AE-00AF,U+00B1-00B6,U+00B8-00BA,U+00BC-00D6,U+00D9-017F,
+    U+018F,U+0192,U+01A0-01A1,U+01AF-01B0,U+01B7,U+01C4-01CE,U+01D3-01D4,U+01E4-01EB,
+    U+01EE-01EF,U+01F1-01F5,U+01FA-021B,U+021E-021F,U+022A-022D,U+0230-0233,U+0237,U+0259,
+    U+0292,U+02BB-02BC,U+02C6-02C7,U+02C9,U+02D8-02DD,U+0300,U+0302-0304,U+0306-030C,
+    U+030F,U+0311-0312,U+031B,U+0323-0324,U+0326-0328,U+032E,U+0331,U+0335,
+    U+03A0,U+03C0,U+0462-0463,U+046A-046B,U+0472-0475,U+048A-04FF,U+0510-0513,U+051C-051D,
+    U+0524-0529,U+052E-052F,U+1E02-1E03,U+1E0A-1E0B,U+1E1E-1E1F,U+1E40-1E41,U+1E56-1E57,U+1E60-1E61,
+    U+1E6A-1E6B,U+1E80-1E85,U+1E9E,U+1EA0-1EF9,U+2020-2021,U+2032-2033,U+2039-203A,U+2044,
+    U+2052,U+2074,U+20A1,U+20A3-20A4,U+20A6-20A7,U+20A9,U+20AB,U+20AD-20AE,
+    U+20B1-20B2,U+20B4-20B5,U+20B8-20BA,U+20BC,U+2113,U+2122,U+212A-212B,U+212E,
+    U+2202,U+2205,U+220F,U+2211,U+2215,U+2219-221A,U+221E,U+222B,
+    U+2248,U+2260,U+2264-2265,U+25CA,U+27E8-27E9,U+FB01-FB02;
+}
+
+@font-face {
+  font-family: 'Merch Oswald';
+  src: url('/editor-module/src/fonts/oswald-ui.woff2') format('woff2');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E,U+00A0,U+00AB,U+00B0,U+00B7,U+00BB,U+00D7-00D8,U+2010-2015,U+2018-201F,U+2022,U+2026,U+2030,U+20AC,U+2190-2193,U+0301,U+0400-045F,U+20BD,U+2116,U+2212;
+}
+
+/* Base styles: reset, typography, layout helpers, focus, background washes. Tokens — tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* sticky header / bottom bar never cover a focused or anchored element */
+  scroll-padding-top: calc(var(--header-h) + var(--s-4));
+  scroll-padding-bottom: var(--s-6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  font-weight: 400;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  /* very light blue washes over white — drawn with gradients, no pictures */
+  background:
+    radial-gradient(60rem 36rem at 88% -6rem, rgba(21, 87, 255, 0.09), transparent 70%),
+    radial-gradient(48rem 30rem at -8% 18rem, rgba(120, 170, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, var(--sky-2) 0, var(--white) 46rem) no-repeat,
+    var(--white);
+}
+main {
+  flex: 1 0 auto;
+  display: block;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+img {
+  height: auto;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure,
+blockquote,
+dl,
+dd {
+  margin: 0;
+}
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  padding: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--fs-h1);
+}
+h2 {
+  font-size: var(--fs-h2);
+}
+h3 {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+p {
+  text-wrap: pretty;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+summary {
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+::selection {
+  background: var(--blue);
+  color: var(--white);
+}
+
+/* keyboard focus: always visible, 3px */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--s-4);
+  top: -100px;
+  z-index: 100;
+  padding: var(--s-3) var(--s-5);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--white);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: var(--s-3);
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* layout */
+.wrap {
+  width: 100%;
+  max-width: calc(var(--wrap) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.section {
+  padding-block: var(--s-8);
+}
+.muted {
+  color: var(--muted);
+}
+
+/* soft light-blue panel with a wash — plates, banners */
+.bg-wash {
+  background:
+    radial-gradient(40rem 22rem at 100% 0, rgba(21, 87, 255, 0.1), transparent 70%),
+    radial-gradient(30rem 18rem at 0 100%, rgba(255, 255, 255, 0.9), transparent 70%),
+    var(--sky);
+}
+/* the one soft wave (inline SVG): a calm curve along the top edge of a block */
+.wave-top {
+  position: relative;
+}
+.wave-top::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 48px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 48' preserveAspectRatio='none'%3E%3Cpath d='M0 30C180 6 360 2 560 18s420 34 640 18c100-8 180-20 240-26v48H0z' fill='%23F5F9FF'/%3E%3C/svg%3E")
+    center bottom / 100% 100% no-repeat;
+}
+
+@media (max-width: 900px) {
+  .section {
+    padding-block: var(--s-7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* count of estimate lines on a «Заявка» button (filled by scripts/estimate-badge.ts, hidden when 0) */
+[data-estimate-order] {
+  position: relative;
+}
+.est-count {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 2px solid var(--white);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.est-count[hidden] {
+  display: none;
+}

@@ -1,0 +1,197 @@
+---
+import { Image } from 'astro:assets';
+import heatPress from '@/assets/merch/heat-press.webp';
+import { whyItems } from '@/data/merch-order';
+---
+
+<section class="why" aria-labelledby="merch-why-title">
+  <div class="why-inner">
+    <div class="why-intro">
+      <h2 class="merch-section-title why-title" id="merch-why-title" data-arrive>
+        <span>Почему</span>
+        <span>выбирают нас</span>
+      </h2>
+      <figure class="why-figure" data-arrive>
+        <div class="press-bed">
+        <Image
+          src={heatPress}
+          alt="Белая футболка с чёрной ласточкой под поднятой крышкой термопресса"
+          format="webp"
+          quality={76}
+          widths={[360, 560, 800, 1120].filter((width) => width <= heatPress.width)}
+          sizes="(max-width: 760px) 92vw, (min-width: 90rem) 41.4rem, 46vw"
+          loading="lazy"
+          decoding="async"
+        />
+        </div>
+        <figcaption data-arrive>Иллюстрация процесса печати</figcaption>
+      </figure>
+    </div>
+
+    <ul class="why-list" role="list">
+      {whyItems.map(({ title, text }) => (
+        <li class="why-item" data-arrive>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .why {
+    color: var(--merch-ink);
+    background: var(--merch-paper);
+  }
+
+  .why-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.65rem, 5cqi, 4.5rem);
+    max-width: var(--layout-max);
+    margin-inline: auto;
+    padding: clamp(2.25rem, 5vw, 5rem) clamp(1.125rem, 3.5vw, 3.9rem);
+    container-type: inline-size;
+  }
+
+  .why .why-title {
+    position: relative;
+    width: fit-content;
+    margin-bottom: clamp(1.35rem, 4.6cqi, 2.8rem);
+    font-size: clamp(min(2.3rem, 12cqi), 11.5cqi, 4.6rem);
+    line-height: 1;
+    text-transform: uppercase;
+    transform: none;
+  }
+
+  .why-title span {
+    display: block;
+    transform: skewX(-13deg);
+    transform-origin: left bottom;
+  }
+
+  .why-title::after {
+    position: absolute;
+    inset: calc(100% + .11em) 10% auto 27%;
+    height: .2em;
+    background: var(--merch-lime);
+    clip-path: polygon(0 82%, 24% 51%, 58% 16%, 89% 5%, 100% 15%, 91% 26%, 95% 38%, 73% 39%, 83% 52%, 54% 45%, 25% 71%, 1% 100%);
+    content: '';
+  }
+
+  .why-figure {
+    margin: 0;
+  }
+
+  .why-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.55;
+    object-fit: cover;
+  }
+
+  :global(body:not(.home-landing)) .why-figure img {
+    filter: grayscale(1);
+  }
+
+  .why-figure figcaption {
+    margin-top: .5rem;
+    color: var(--merch-muted);
+    font-size: .75rem;
+  }
+
+  .why-list {
+    display: grid;
+    align-content: start;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .why-item {
+    padding-block: clamp(1rem, 2.7cqi, 2.1rem);
+  }
+
+  .why-item:first-child {
+    padding-block-start: 0;
+  }
+
+  .why-item + .why-item {
+    border-top: 1px solid var(--line);
+  }
+
+  .why-item h3 {
+    margin-bottom: .38em;
+    font-family: 'Merch Oswald', var(--font);
+    font-size: clamp(1.9rem, 3.55cqi, 3.6rem);
+    font-weight: 700;
+    line-height: 1.03;
+    letter-spacing: -.04em;
+    transform: skewX(-10deg);
+    transform-origin: center;
+  }
+
+  .why-item p {
+    max-width: 42ch;
+    font-size: clamp(.98rem, 1.55cqi, 1.23rem);
+    line-height: 1.45;
+  }
+
+  @media (min-width: 761px) {
+    .why-inner {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .why .why-title {
+      font-size: clamp(3.1rem, 6.55cqi, 6.25rem);
+    }
+
+    .why-list {
+      padding-top: clamp(0rem, 1cqi, .9rem);
+    }
+  }
+
+  .press-bed { position: relative; overflow: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .why-title[data-arrive="waiting"] span, .why-item[data-arrive="waiting"] h3 { translate: -.16em 0; opacity: .67; }
+    .why-title[data-arrive="waiting"]::after, .why-item[data-arrive="waiting"]::before { scale: 0 1; }
+    .why-item[data-arrive="waiting"] p, figcaption[data-arrive="waiting"] { opacity: .69; translate: 0 .5rem; }
+    .why-figure[data-arrive="waiting"] .press-bed::before,
+    .why-figure[data-entered] .press-bed::before {
+      content: ''; position: absolute; z-index: 1; inset: 0;
+      background: rgb(16 16 16 / .32); pointer-events: none;
+    }
+    .why-title[data-entered] span,
+    .why-item[data-entered] h3 {
+      animation: register-type .85s var(--ease-out) backwards;
+    }
+    .why-title[data-entered] span + span { animation-delay: .14s; }
+    .why-title[data-entered]::after {
+      transform-origin: left;
+      animation: pull-rule .9s var(--ease-out) .27s backwards;
+    }
+    .why-item + .why-item { border-color: transparent; position: relative; }
+    .why-item + .why-item::before {
+      content: ''; position: absolute; inset: -1px 0 auto;
+      height: 1px; background: var(--line); transform-origin: left;
+    }
+    .why-item[data-entered]::before { animation: pull-rule .9s var(--ease-out) backwards; }
+    .why-item[data-entered] p, figcaption[data-entered] {
+      animation: develop-copy .85s ease .12s backwards;
+    }
+    .why-figure[data-entered] .press-bed::before { animation: ink-transfer 1.55s cubic-bezier(.32,.1,.17,1) both; }
+    .why-figure[data-entered] .press-bed::after {
+      content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background: linear-gradient(90deg, transparent 96.8%, #101010 97%, var(--merch-lime) 99%, #101010);
+      animation: platen-pass 1.55s cubic-bezier(.32,.1,.17,1) both;
+    }
+    @keyframes register-type { from { translate: -.16em 0; opacity: .67; } }
+    @keyframes pull-rule { from { scale: 0 1; } }
+    @keyframes develop-copy { from { opacity: .69; translate: 0 .5rem; } }
+    @keyframes platen-pass { from { transform: translateX(-100%); } 96% { opacity: 1; } to { transform: none; opacity: 0; } }
+    @keyframes ink-transfer { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+  }
+</style>

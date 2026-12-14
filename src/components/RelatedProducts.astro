@@ -1,0 +1,109 @@
+---
+import { relatedProducts } from '@/data/related-products';
+import { audiences } from '@/data/audiences';
+
+interface Props { path: string }
+const { path } = Astro.props;
+const products = audiences.some(page => '/' + page.slug === path) ? [] : relatedProducts(path);
+const links = {
+  '/pechat-na-futbolkah': ['portfolio-28', 'Футболки с принтом'],
+  '/pechat-na-kruzhkah': ['portfolio-25', 'Кружки с печатью'],
+  '/pechat-na-polo': ['corporate-polo', 'Поло с логотипом'],
+  '/pechat-na-shopperah': ['portfolio-7', 'Шопперы с принтом'],
+  '/pechat-na-kepkah': ['branded-caps', 'Кепки с логотипом'],
+  '/pechat-na-sportivnoy-forme': ['sport-jersey', 'Форма с номером'],
+} as const;
+const work = links[path as keyof typeof links];
+const moreForGroups: Record<string, string> = {
+  '/pechat-na-sportivnoy-forme': 'merch-dlya-studiy-i-sekciy',
+  '/pechat-na-polo': 'pechat-dlya-kafe-i-restoranov',
+  '/pechat-na-futbolkah': 'pechat-dlya-shkol-i-detsadov',
+  '/znachki': 'pechat-dlya-shkol-i-detsadov',
+};
+const audience = audiences.find(page => page.backlinkFrom === path || page.slug === moreForGroups[path]);
+---
+
+{products.length > 0 && <nav class="also-order" aria-labelledby="also-order-title">
+  <div class="also-inner">
+    <h2 id="also-order-title">С этим часто <em>заказывают</em></h2>
+    <ul role="list" class:list={{ trio: products.length === 3 }}>
+      {products.map(({ href, label }) => (
+        <li><a href={href}>
+          <span class="product-frame">
+            <img src={`/img/related${href}.webp`} alt="" width="400" height="300" loading="lazy" decoding="async" />
+          </span>
+          <span class="product-caption">{label}<b aria-hidden="true">↗</b></span>
+        </a></li>
+      ))}
+    </ul>
+    {(work || audience) && <div class="audience-link">
+      {work && <a href={`/portfolio#work-${work[0]}`}>{work[1]} в портфолио ↗</a>}
+      {audience && <a href={'/' + audience.slug}>{audience.h1} ↗</a>}
+    </div>}
+  </div>
+</nav>}
+
+<style>
+  .also-order {
+    --accent: var(--merch-lime, #c8ff00);
+    color: #fff;
+    background: #191a18;
+    view-timeline-name: --also-order;
+  }
+  .also-inner {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+    gap: clamp(1.5rem, 3.8vw, 4rem);
+    align-items: center;
+    max-width: var(--layout-max);
+    margin-inline: auto;
+    padding: clamp(1.1rem, 2vw, 1.8rem) clamp(1.125rem, 3.5vw, 3.9rem);
+  }
+  h2 {
+    margin: 0;
+    font: 700 clamp(1.85rem, 3.05vw, 3.15rem)/1.02 'Merch Oswald', var(--font);
+    letter-spacing: -.04em;
+  }
+  h2 em { display: block; color: var(--accent); font-style: normal; transform: skewX(-10deg); transform-origin: left bottom; }
+  ul { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; width: 100%; gap: clamp(.45rem, .85vw, .85rem); padding: 0; margin: 0; list-style: none; }
+  .trio { max-width: 46rem; justify-self: end; }
+  li { min-width: 0; }
+  a {
+    display: grid; grid-template-rows: auto 1fr; height: 100%; color: #141512; background: #f7f7f4;
+    border-radius: .45rem; overflow: hidden; text-decoration: none;
+  }
+  .product-frame { display: block; overflow: hidden; }
+  .product-frame img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; transform: scale(1.012); }
+  .product-caption {
+    display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+    padding: .5rem .7rem; font: 650 clamp(.87rem, 1.15vw, 1.06rem)/1.18 var(--font);
+  }
+  .product-caption b {
+    display: grid; place-items: center; flex: 0 0 1.5rem; height: 1.5rem; color: white; background: #22241f;
+    border-radius: 50%; font: 500 .9rem/1 var(--font);
+  }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .audience-link { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem 2rem; }
+  .audience-link a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; background: none; text-decoration: underline; text-underline-offset: .15em; }
+  a:focus-visible b { color: #171814; background: var(--accent); }
+  @media (hover: hover) { a:hover b { color: #171814; background: var(--accent); } }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .product-frame img { animation: studio-drift 1s linear both; animation-timeline: --also-order; }
+    }
+  }
+  @keyframes studio-drift { from { transform: scale(1.02) translateY(.6%); } to { transform: scale(1.02) translateY(-.6%); } }
+  @media (max-width: 54rem) {
+    .also-inner { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+    .trio { max-width: none; }
+    h2 { font-size: 1.8rem; }
+    h2 em { display: inline-block; }
+  }
+  @media (max-width: 40rem) {
+    ul { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+    .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    a { min-height: 44px; }
+    .product-caption { padding: .45rem .5rem; }
+    .product-caption b { display: none; }
+  }
+</style>

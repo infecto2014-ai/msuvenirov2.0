@@ -1,15 +1,21 @@
 import { defineConfig } from 'astro/config';
+import { privacyRelease } from './scripts/privacy-release.mjs';
+import { editorBundle } from './scripts/editor-bundle.mjs';
+import { sitemap } from './scripts/sitemap.mjs';
+import { layoutUnits } from './scripts/layout-units.mjs';
 import preact from '@astrojs/preact';
 
-// Static site: every page is a ready HTML file (/price -> price.html),
+const site = 'https://msuvenirov.ru';
+
+// Static site: every page is a ready HTML file (/portfolio -> portfolio.html),
 // served by nginx with `try_files $uri $uri.html`.
 export default defineConfig({
-  site: 'https://msuvenirov.ru',
+  site,
   output: 'static',
+  vite: { css: { postcss: { plugins: [layoutUnits()] } } },
   trailingSlash: 'never',
   build: { format: 'file', inlineStylesheets: 'auto' },
-  integrations: [preact()],
+  outDir: process.env.PRIVACY_PREVIEW === '1' ? './preview-dist' : './dist',
+  integrations: [preact(), editorBundle(), privacyRelease(), sitemap(site)],
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
-  // `npm run dev`: the chat API (server/chat) runs separately on 127.0.0.1:8787; on the server nginx proxies /api/.
-  vite: { server: { proxy: { '/api': 'http://127.0.0.1:8787' } } },
 });

@@ -1,125 +1,175 @@
 ---
+// Site header: logo · «Каталог» (service groups) + main links · phone, «Заявка» (with the estimate count).
+// ≤ 900px: logo, «Меню» (full-screen sheet). Panels are <details>: they work without JS;
+// the small script below only adds Esc / click-outside closing and the scroll shadow.
+import { mainNav, serviceNav, site, type NavLink } from '@/data/site';
 import Logo from './Logo.astro';
-import Icon from './Icon.astro';
-import { flatLinks, mainNav, serviceNav, site } from '@/data/site';
+import ConstructorLink from './ConstructorLink.astro';
+import Icon, { type IconName } from './ui/Icon.astro';
+import Button from './ui/Button.astro';
 
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isServices = serviceNav.some((g) => flatLinks(g.links).some((l) => l.href === path));
-// a link with nested pages starts open when the visitor is on one of them
-const openOf = (l: { href: string; children?: { href: string }[] }) => l.href === path || !!l.children?.some((c) => c.href === path);
+const current = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+const links = mainNav.filter(link => link.href !== site.constructorUrl);
+const isExternal = (l: NavLink) => /^https?:/.test(l.href);
+const isCurrent = (l: NavLink) => l.href === current;
+const groupIcon: Record<string, IconName> = {
+  Одежда: 'shirt',
+  'Подарки и сувениры': 'gift',
+  Полиграфия: 'file-text',
+};
+const ext = (l: NavLink) => (isExternal(l) ? { target: '_blank', rel: 'noopener' } : {});
 ---
 
-<header class="hdr">
-  <div class="wrap hdr-row">
-    <Logo size={48} />
+<header class="hdr" data-header>
+  <div class="hdr-in">
+    <a class="hdr-logo" href="/" aria-label="Мастерская сувениров — на главную">
+      <Logo size={44} headerMotion />
+    </a>
 
-    <nav class="hdr-nav" aria-label="Основное меню">
-      <div class="hdr-services">
-        <button type="button" class:list={['hdr-link', 'hdr-services-btn', { 'is-active': isServices }]} aria-haspopup="true">
-          Услуги <span class="hdr-caret" aria-hidden="true"></span>
-        </button>
-        <div class="hdr-mega">
-          {
-            serviceNav.map((g) => (
-              <div class="hdr-mega-col">
-                <p class="hdr-mega-title">{g.group}</p>
-                <ul>
-                  {g.links.map((l) =>
-                    l.children ? (
-                      <li>
-                        {/* the name opens the page, the arrow folds the list; nested links stay in the HTML */}
-                        <details class="hdr-sub" open={openOf(l)}>
-                          <summary>
-                            <a href={l.href} aria-current={l.href === path ? 'page' : undefined}>
+    <ConstructorLink />
+
+    <nav class="hdr-nav" aria-label="Главное меню">
+      <ul class="hdr-links" role="list">
+        <li>
+          <details class="cat" data-dismiss>
+            <summary class="hdr-link cat-btn">
+              Каталог <Icon name="chevron-down" size={18} class="cat-chev" />
+            </summary>
+            <div class="cat-panel">
+              <div class="cat-groups">
+                {
+                  serviceNav.map((g) => (
+                    <section class="cat-group" aria-label={g.group}>
+                      <p class="cat-title">
+                        <span class="cat-ic">
+                          <Icon name={groupIcon[g.group] ?? 'gift'} size={20} />
+                        </span>
+                        {g.group}
+                      </p>
+                      <ul role="list" class="cat-list">
+                        {g.links.map((l) => (
+                          <li>
+                            <a href={l.href} aria-current={isCurrent(l) ? 'page' : undefined}>
                               {l.label}
                             </a>
-                            <span class="hdr-sub-arrow" aria-hidden="true"></span>
-                            <span class="sr-only">Показать список</span>
-                          </summary>
-                          <ul>
-                            {l.children.map((c) => (
-                              <li>
-                                <a href={c.href} aria-current={c.href === path ? 'page' : undefined}>
-                                  {c.label}
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                      </li>
-                    ) : (
-                      <li>
-                        <a href={l.href} aria-current={l.href === path ? 'page' : undefined}>
-                          {l.label}
-                        </a>
-                      </li>
-                    ),
-                  )}
-                </ul>
+                            {l.children && (
+                              <ul role="list" class="cat-sub">
+                                {l.children.map((c) => (
+                                  <li>
+                                    <a href={c.href} aria-current={isCurrent(c) ? 'page' : undefined}>
+                                      {c.label}
+                                    </a>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))
+                }
               </div>
-            ))
-          }
-          <a class="hdr-mega-cta" href="/price">
-            <span class="sticker">Посчитать цену онлайн →</span>
-          </a>
-        </div>
-      </div>
-      {
-        mainNav.map((l) => (
-          <a class:list={['hdr-link', { 'is-active': l.href === path }]} href={l.href} aria-current={l.href === path ? 'page' : undefined}>
-            {l.label}
-          </a>
-        ))
-      }
+              <div class="cat-foot">
+                <p class="cat-note">Большинство изделий можно заказать по одному. Если нужного изделия нет в каталоге, спросите у нас.</p>
+                <a class="cat-all" href="/#print-series">
+                  На чём печатаем <Icon name="arrow-right" size={20} />
+                </a>
+              </div>
+            </div>
+          </details>
+        </li>
+        {
+          links.map((l) => (
+            <li>
+              <a class="hdr-link" href={l.href} aria-current={isCurrent(l) ? 'page' : undefined} {...ext(l)}>
+                {l.label}
+                {isExternal(l) && <span class="visually-hidden"> (откроется в новой вкладке)</span>}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
     </nav>
 
     <div class="hdr-actions">
-      <a class="hdr-phone" href={site.phoneHref}>
-        <Icon name="phone" size={18} />
-        <span>{site.phone}</span>
+      <a class="hdr-phone" href={site.phoneHref} aria-label={`Позвонить: ${site.phone}`}>
+        <Icon name="phone" size={20} class="hdr-phone-ic" />
+        <span class="hdr-phone-num" aria-hidden="true">{site.phone}</span>
       </a>
-      <a class="hdr-icon" href={site.social.telegram} target="_blank" rel="noopener" aria-label="Написать в Telegram">
-        <Icon name="telegram" size={20} />
-      </a>
-      <button type="button" class="btn btn-sm btn-magenta hdr-cta" data-order>Заявка</button>
+      <Button href={site.phoneHref} class="btn-sm hdr-order" data-order="" data-estimate-order="Заявка">
+        Заявка<span class="est-count" data-estimate-count aria-hidden="true" hidden>0</span>
+      </Button>
 
-      <details class="hdr-burger">
-        <summary aria-label="Открыть меню"><Icon name="menu" size={24} /></summary>
-        <div class="hdr-drawer">
-          {
-            serviceNav.map((g) => (
-              <div class="hdr-drawer-group">
-                <p class="hdr-mega-title">{g.group}</p>
-                {g.links.map((l) =>
-                  l.children ? (
-                    <details class="hdr-sub hdr-sub-drawer" open={openOf(l)}>
+      <details class="mnav" data-dismiss>
+        <summary class="mnav-btn" aria-label="Меню">
+          <Icon name="menu" size={24} class="mnav-open" />
+          <Icon name="x" size={24} class="mnav-close" />
+        </summary>
+        <div class="mnav-sheet">
+          <nav aria-label="Меню сайта">
+            <p class="mnav-title">Каталог</p>
+            <ul role="list" class="mnav-groups">
+              {
+                serviceNav.map((g) => (
+                  <li>
+                    <details class="mnav-group">
                       <summary>
-                        <a href={l.href}>{l.label}</a>
-                        <span class="hdr-sub-arrow" aria-hidden="true"></span>
-                        <span class="sr-only">Показать список</span>
+                        <span class="cat-ic">
+                          <Icon name={groupIcon[g.group] ?? 'gift'} size={20} />
+                        </span>
+                        {g.group}
+                        <Icon name="chevron-down" size={20} class="mnav-chev" />
                       </summary>
-                      <div class="hdr-sub-list">
-                        {l.children.map((c) => (
-                          <a href={c.href}>{c.label}</a>
+                      <ul role="list" class="mnav-sub">
+                        {g.links.map((l) => (
+                          <li>
+                            <a href={l.href}>{l.label}</a>
+                            {l.children && (
+                              <ul role="list" class="mnav-sub2">
+                                {l.children.map((c) => (
+                                  <li>
+                                    <a href={c.href}>{c.label}</a>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </li>
                         ))}
-                      </div>
+                      </ul>
                     </details>
-                  ) : (
-                    <a href={l.href}>{l.label}</a>
-                  ),
-                )}
-              </div>
-            ))
-          }
-          <div class="hdr-drawer-group">
-            <p class="hdr-mega-title">Мастерская</p>
-            {mainNav.map((l) => <a href={l.href}>{l.label}</a>)}
-            <a href="/trebovaniya-k-maketam">Требования к макетам</a>
-            <a href="/faq">Вопросы и ответы</a>
-          </div>
-          <div class="hdr-drawer-contacts">
-            <a class="btn btn-block" href={site.phoneHref}>{site.phone}</a>
-            <p class="muted">{site.address.place} · {site.hours}</p>
+                  </li>
+                ))
+              }
+              <li>
+                <a class="mnav-all" href="/#print-series">
+                  На чём печатаем <Icon name="arrow-right" size={20} />
+                </a>
+              </li>
+            </ul>
+            <ul role="list" class="mnav-main">
+              {
+                links.map((l) => (
+                  <li>
+                    <a href={l.href} aria-current={isCurrent(l) ? 'page' : undefined} {...ext(l)}>
+                      {l.label}
+                      {isExternal(l) && <span class="visually-hidden"> (откроется в новой вкладке)</span>}
+                      <Icon name="chevron-right" size={20} />
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </nav>
+          <div class="mnav-contact">
+            <a class="mnav-phone" href={site.phoneHref}>
+              <Icon name="phone" size={20} />
+              {site.phone}
+            </a>
+            <p class="mnav-hours">{site.hours} · {site.address.place}</p>
+            <Button href={site.phoneHref} class="btn-block" data-order="" data-estimate-order="Оставить заявку" arrow>
+              Оставить заявку<span class="est-count" data-estimate-count aria-hidden="true" hidden>0</span>
+            </Button>
           </div>
         </div>
       </details>
@@ -127,333 +177,563 @@ const openOf = (l: { href: string; children?: { href: string }[] }) => l.href ==
   </div>
 </header>
 
+<script is:inline>
+  (function () {
+    var header = document.querySelector('[data-header]');
+    if (!header) return;
+    var panels = Array.prototype.slice.call(header.querySelectorAll('details[data-dismiss]'));
+    function closeAll(except) {
+      panels.forEach(function (d) {
+        if (d !== except) d.open = false;
+      });
+    }
+    panels.forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (d.open) closeAll(d);
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var open = panels.filter(function (d) { return d.open; });
+      if (!open.length) return;
+      open.forEach(function (d) {
+        d.open = false;
+        var s = d.querySelector('summary');
+        if (s && d.contains(e.target)) s.focus();
+      });
+    });
+    function closeOutside(e) {
+      panels.forEach(function (d) {
+        if (d.open && !d.contains(e.target)) d.open = false;
+      });
+    }
+    document.addEventListener('click', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    // close the mobile sheet when a link inside it leads to an anchor on this page
+    header.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('.mnav-sheet a[href^="#"], .cat-panel a[href^="#"]');
+      if (a) closeAll(null);
+    });
+    var scrolled = false;
+    function onScroll() {
+      var s = window.scrollY > 4;
+      if (s !== scrolled) {
+        scrolled = s;
+        header.toggleAttribute('data-scrolled', s);
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+</script>
+
 <style>
   .hdr {
     position: sticky;
     top: 0;
-    z-index: 40;
-    background: color-mix(in srgb, var(--paper) 92%, transparent);
-    backdrop-filter: saturate(1.4) blur(10px);
-    border-bottom: 1.5px solid var(--line);
+    z-index: 50;
+    border-bottom: 1px solid transparent;
+    transition:
+      box-shadow var(--t) ease,
+      border-color var(--t) ease;
   }
-  .hdr-row {
+  /* frosted background on a layer of its own: backdrop-filter on .hdr itself would trap the fixed mobile sheet */
+  .hdr::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(255, 255, 255, 0.92);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
+  }
+  .hdr[data-scrolled] {
+    box-shadow: var(--shadow-header);
+    border-bottom-color: rgba(220, 230, 247, 0.7);
+  }
+  .hdr-in {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 20px;
-    min-height: 74px;
+    gap: var(--s-4);
+    height: var(--header-h);
+    /* the same column as .wrap: the logo starts where the page content starts */
+    max-width: calc(var(--wrap) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
   }
+  .hdr-logo {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    flex: none;
+    border-radius: 8px;
+    text-decoration: none;
+  }
+
+  /* desktop menu */
   .hdr-nav {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .hdr-links {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 2px;
-    margin-left: 12px;
-    flex: 1 1 auto;
+    margin: 0;
   }
   .hdr-link {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: 42px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 0;
-    background: none;
-    font-weight: 600;
-    font-size: 0.95rem;
-    text-decoration: none;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
     color: var(--ink);
-    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
     white-space: nowrap;
+    transition:
+      background-color var(--t-fast) ease,
+      color var(--t-fast) ease;
   }
   .hdr-link:hover,
-  .hdr-link.is-active {
-    background: var(--paper-2);
-    color: var(--ink);
+  .cat[open] > .hdr-link {
+    background: var(--sky);
+    color: var(--blue-hover);
   }
-  .hdr-link.is-active {
-    box-shadow: inset 0 -3px 0 var(--y);
-  }
-  .hdr-caret {
-    width: 8px;
-    height: 8px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg) translateY(-2px);
-  }
-  .hdr-services {
-    position: relative;
-  }
-  .hdr-mega {
-    position: absolute;
-    top: calc(100% + 10px);
-    left: -12px;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(190px, 1fr));
-    gap: 24px 32px;
-    padding: 28px;
-    width: max-content;
-    max-width: min(820px, 90vw);
-    background: var(--card);
-    border: 1.5px solid var(--ink);
-    border-radius: var(--radius-l);
-    box-shadow: 6px 6px 0 var(--c), 0 30px 60px -30px rgba(22, 20, 27, 0.5);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(6px);
-    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
-  }
-  .hdr-mega::before {
-    content: '';
-    position: absolute;
-    top: -12px;
-    left: 0;
-    right: 0;
-    height: 12px;
-  }
-  .hdr-services:hover .hdr-mega,
-  .hdr-services:focus-within .hdr-mega {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-  }
-  .hdr-mega-title {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 10px;
-  }
-  .hdr-mega ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 4px;
-  }
-  .hdr-mega a {
-    text-decoration: none;
+  .hdr-link[aria-current='page'] {
+    color: var(--blue-hover);
     font-weight: 600;
   }
-  .hdr-mega li a {
-    display: block;
-    padding: 5px 0;
+  .cat {
+    position: relative;
   }
-  .hdr-mega li a:hover {
-    color: var(--m-ink);
+  .cat :global(.cat-chev) {
+    transition: transform var(--t) var(--ease);
   }
-  /* «Печать на одежде» with a collapsible list of clothing pages */
-  .hdr-sub summary {
-    list-style: none;
+  .cat[open] :global(.cat-chev) {
+    transform: rotate(180deg);
+  }
+  .cat-panel {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: -12px;
+    width: min(820px, calc(100vw - 2 * var(--gutter)));
+    padding: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--white);
+    box-shadow: var(--shadow-pop);
+  }
+  /* the panel opens out of the «Каталог» button: a short fade and a slight scale from the button's spot.
+     Closing is instant. Without @starting-style the panel just appears. */
+  .cat[open] .cat-panel {
+    transform-origin: 62px -14px;
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+  @starting-style {
+    .cat[open] .cat-panel {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  .cat-groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-2);
+  }
+  .cat-group {
+    padding: var(--s-4);
+    border-radius: var(--radius-md);
+    background: var(--sky-2);
+  }
+  .cat-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: var(--s-3);
+    font-weight: 700;
+  }
+  .cat-ic {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--blue);
+    box-shadow: 0 2px 8px rgba(21, 87, 255, 0.12);
+  }
+  .cat-list,
+  .cat-sub {
+    margin: 0;
+  }
+  .cat-list a {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 4px 10px;
+    margin-inline: -10px;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    text-decoration: none;
+    transition:
+      background-color var(--t-fast) ease,
+      color var(--t-fast) ease;
+  }
+  .cat-list a:hover {
+    background: var(--white);
+    color: var(--blue-hover);
+  }
+  .cat-list a[aria-current='page'] {
+    color: var(--blue-hover);
+    font-weight: 600;
+  }
+  .cat-sub {
+    margin: 2px 0 6px 2px;
+    padding-left: 12px;
+    border-left: 2px solid var(--line);
+  }
+  .cat-sub a {
+    min-height: 32px;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+  .cat-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    cursor: pointer;
+    gap: var(--s-4);
+    margin-top: var(--s-4);
+    padding: var(--s-2) var(--s-2) 0 var(--s-4);
   }
-  .hdr-sub summary::-webkit-details-marker {
-    display: none;
+  .cat-note {
+    color: var(--muted);
+    font-size: var(--fs-sm);
   }
-  .hdr-sub summary a {
-    display: block;
-    padding: 5px 0;
+  .cat-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--radius-pill);
+    background: var(--sky);
+    color: var(--blue-hover);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--t-fast) ease;
   }
-  .hdr-sub summary a:hover {
-    color: var(--m-ink);
+  .cat-all:hover {
+    background: #dce9ff;
   }
-  .hdr-sub-arrow {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 1.5px solid var(--line-strong);
-    transition: background 0.15s ease, transform 0.2s ease;
-  }
-  .hdr-sub-arrow::before {
-    content: '';
-    width: 7px;
-    height: 7px;
-    border-right: 2px solid var(--ink);
-    border-bottom: 2px solid var(--ink);
-    transform: rotate(45deg) translate(-1px, -1px);
-  }
-  .hdr-sub summary:hover .hdr-sub-arrow {
-    background: var(--y);
-    border-color: var(--ink);
-  }
-  .hdr-sub[open] .hdr-sub-arrow {
-    transform: rotate(180deg);
-  }
-  .hdr-mega .hdr-sub ul {
-    margin: 2px 0 4px;
-    padding-left: 12px;
-    border-left: 2px solid var(--y);
-    gap: 0;
-  }
-  .hdr-mega .hdr-sub ul a {
-    padding: 4px 0;
-    font-weight: 500;
-    font-size: 0.94rem;
-  }
-  .hdr-mega-cta {
-    grid-column: 1 / -1;
-    justify-self: start;
-    margin-top: 4px;
-  }
+
+  /* actions */
   .hdr-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--s-3);
+    flex: none;
     margin-left: auto;
   }
   .hdr-phone {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-family: var(--mono);
+    min-height: 44px;
+    padding-right: 4px;
+    color: var(--ink);
     font-weight: 700;
-    font-size: 0.95rem;
     text-decoration: none;
     white-space: nowrap;
-    padding: 0 8px;
+    border-radius: var(--radius-pill);
+    transition: color var(--t-fast) ease;
   }
-  .hdr-icon {
-    display: grid;
+  .hdr-phone:hover {
+    color: var(--blue-hover);
+  }
+  /* a small handset in the line, no background of its own: number and icon are one link */
+  .hdr-phone :global(.hdr-phone-ic) {
+    flex: none;
+    color: var(--blue);
+  }
+  /* mobile menu (≤ 900px) */
+  .mnav {
+    display: none;
+  }
+  .mnav-btn {
+    display: inline-grid;
     place-items: center;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 1.5px solid var(--line-strong);
+    background: var(--sky);
     color: var(--ink);
   }
-  .hdr-icon:hover {
-    border-color: var(--ink);
-    background: var(--c-soft);
-  }
-  .hdr-burger {
+  .mnav-btn :global(.mnav-close),
+  .mnav[open] .mnav-btn :global(.mnav-open) {
     display: none;
   }
-  .hdr-burger > summary {
-    list-style: none;
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    border: 1.5px solid var(--ink);
-    cursor: pointer;
+  .mnav[open] .mnav-btn :global(.mnav-close) {
+    display: block;
   }
-  .hdr-burger > summary::-webkit-details-marker {
-    display: none;
-  }
-  .hdr-burger[open] > summary {
-    background: var(--y);
-  }
-  /* absolute to the sticky header: backdrop-filter makes it the containing block anyway */
-  .hdr-drawer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    height: calc(100dvh - 100%);
-    max-height: calc(100dvh - 66px);
+  .mnav-sheet {
+    position: fixed;
+    inset: var(--header-h) 0 0 0;
+    z-index: 49;
     overflow-y: auto;
-    border-top: 1.5px solid var(--line);
-    padding: 24px var(--gutter) 120px;
-    background: var(--paper);
-    display: grid;
-    align-content: start;
-    gap: 24px;
+    overscroll-behavior: contain;
+    padding: var(--s-4) var(--gutter) calc(var(--s-6) + env(safe-area-inset-bottom));
+    background: var(--white);
+    border-top: 1px solid var(--line);
   }
-  .hdr-drawer-group {
-    display: grid;
-    gap: 2px;
+  /* the sheet slides in from the right edge; closing is instant */
+  .mnav[open] .mnav-sheet {
+    transition: transform 300ms var(--ease-drawer);
   }
-  .hdr-drawer-group a {
-    padding: 8px 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-    text-decoration: none;
-    border-bottom: 1px solid var(--line);
+  @starting-style {
+    .mnav[open] .mnav-sheet {
+      transform: translateX(100%);
+    }
   }
-  .hdr-sub-drawer summary {
-    border-bottom: 1px solid var(--line);
-  }
-  .hdr-drawer-group .hdr-sub-drawer summary a {
-    flex: 1;
-    border-bottom: 0;
-  }
-  .hdr-sub-drawer .hdr-sub-arrow {
-    width: 34px;
-    height: 34px;
-  }
-  .hdr-sub-list {
-    display: grid;
-    padding-left: 14px;
-    border-left: 3px solid var(--y);
-    margin: 2px 0 4px;
-  }
-  .hdr-drawer-group .hdr-sub-list a {
-    font-size: 1.02rem;
+  .mnav-title {
+    margin: var(--s-2) 0 var(--s-3);
+    color: var(--muted);
+    font-size: var(--fs-sm);
     font-weight: 600;
   }
-  .hdr-drawer-contacts {
+  .mnav-groups,
+  .mnav-main,
+  .mnav-sub,
+  .mnav-sub2 {
+    margin: 0;
+  }
+  .mnav-groups {
     display: grid;
+    gap: var(--s-2);
+  }
+  .mnav-group {
+    border-radius: var(--radius-md);
+    background: var(--sky-2);
+    border: 1px solid var(--line);
+  }
+  .mnav-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 6px 14px 6px 10px;
+    font-weight: 700;
+    border-radius: var(--radius-md);
+  }
+  .mnav-group :global(.mnav-chev) {
+    margin-left: auto;
+    color: var(--muted);
+    transition: transform var(--t) var(--ease);
+  }
+  .mnav-group[open] :global(.mnav-chev) {
+    transform: rotate(180deg);
+  }
+  .mnav-sub {
+    padding: 0 var(--s-4) var(--s-3) 58px;
+  }
+  .mnav-sub a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .mnav-sub2 {
+    padding-left: 12px;
+    border-left: 2px solid var(--line);
+  }
+  .mnav-sub2 a {
+    color: var(--muted);
+  }
+  .mnav-all {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: var(--radius-md);
+    background: var(--sky);
+    color: var(--blue-hover);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .mnav-main {
+    margin-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  .mnav-main a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .mnav-main a :global(svg) {
+    color: var(--muted);
+  }
+  .mnav-main a[aria-current='page'] {
+    color: var(--blue-hover);
+  }
+  .mnav-contact {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-5);
+    padding: var(--s-5);
+    border-radius: var(--radius-card);
+    background: var(--sky);
+  }
+  .mnav-phone {
+    display: inline-flex;
+    align-items: center;
     gap: 10px;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 1.25rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .mnav-phone :global(svg) {
+    color: var(--blue);
+  }
+  .mnav-hours {
+    color: var(--muted);
+    font-size: var(--fs-sm);
   }
 
-  /* «Статьи» in the menu: a bit less padding so everything fits on 1366px laptops */
-  @media (max-width: 1440px) {
-    .hdr-link {
-      padding: 0 9px;
-    }
-  }
-  @media (max-width: 1240px) {
-    .hdr-link {
-      padding: 0 7px;
-      font-size: 0.92rem;
-    }
-  }
+  /* narrower desktops: keep everything on one line */
   @media (max-width: 1360px) {
-    .hdr-phone span {
+    .hdr-phone-num {
       display: none;
     }
+    /* number hidden: one handset link, 44px tap area, no circle behind it */
     .hdr-phone {
-      width: 44px;
-      height: 44px;
       justify-content: center;
-      border-radius: 50%;
-      border: 1.5px solid var(--line-strong);
-      padding: 0;
+      min-width: 44px;
+      padding-right: 0;
+    }
+    .hdr-phone:hover :global(.hdr-phone-ic) {
+      color: var(--blue-hover);
     }
   }
-  @media (max-width: 1120px) {
-    .hdr-nav {
+  @media (max-width: 1180px) {
+    .hdr-in {
+      gap: var(--s-3);
+    }
+    .hdr-link {
+      padding: 0 8px;
+      font-size: var(--fs-sm);
+    }
+    .hdr-logo :global(svg) {
+      height: 36px;
+    }
+    /* the catalog panel spans the header width instead of hanging off the right edge */
+    .cat {
+      position: static;
+    }
+    .cat-panel {
+      left: var(--gutter);
+      right: var(--gutter);
+      top: calc(100% - 2px);
+      width: auto;
+    }
+    /* the «Каталог» button now sits about 155–260px from the panel's left edge (after the logo) */
+    .cat[open] .cat-panel {
+      transform-origin: 210px -14px;
+    }
+    .hdr-actions {
+      gap: var(--s-2);
+    }
+  }
+  @media (max-width: 1024px) {
+    .hdr-in {
+      gap: var(--s-2);
+    }
+    .hdr-links {
+      gap: 0;
+    }
+    .hdr-link {
+      justify-content: center;
+      min-width: 44px;
+      padding: 0 4px;
+    }
+    .hdr-logo :global(svg) {
+      height: 28px;
+    }
+    .hdr-actions {
+      gap: var(--s-1);
+    }
+    .hdr-actions :global(.hdr-order) {
+      padding-inline: 14px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .hdr-nav,
+    .hdr-phone,
+    .hdr-actions :global(.hdr-order) {
       display: none;
     }
-    .hdr-burger {
+    .mnav {
       display: block;
     }
+    .hdr-logo :global(svg) {
+      height: 38px;
+    }
+    .hdr-in {
+      gap: var(--s-2);
+    }
   }
-  @media (max-width: 520px) {
-    .hdr-icon,
-    .hdr-cta {
-      display: none;
+  @media (max-width: 560px) {
+    .hdr-logo :global(svg) {
+      height: 34px;
     }
-    .hdr-row {
-      min-height: 60px;
-      gap: 12px;
+  }
+
+  /* reduced motion: the catalog panel and the sheet only fade in, no scale and no slide
+     (base.css cuts every duration to 0.01ms with !important; a more specific !important gives the fade its time back) */
+  @media (prefers-reduced-motion: reduce) {
+    .cat[open] .cat-panel {
+      transition: opacity 180ms var(--ease-out);
+      transition-duration: 180ms !important;
     }
-    .hdr-drawer {
-      max-height: calc(100dvh - 60px);
+    .mnav[open] .mnav-sheet {
+      transition: opacity 300ms var(--ease-out);
+      transition-duration: 300ms !important;
     }
-    .hdr-phone,
-    .hdr-burger > summary {
-      width: 42px;
-      height: 42px;
+    @starting-style {
+      .cat[open] .cat-panel,
+      .mnav[open] .mnav-sheet {
+        opacity: 0;
+        transform: none;
+      }
+    }
+  }
+
+  /* lock page scroll under the open mobile sheet */
+  :global(html:has(.mnav[open])) {
+    overflow: hidden;
+  }
+  @media (min-width: 901px) {
+    :global(html:has(.mnav[open])) {
+      overflow: visible;
     }
   }
 </style>

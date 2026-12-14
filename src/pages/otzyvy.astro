@@ -1,36 +1,51 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import InkHero from '@/components/ink/InkHero.astro';
-import Reviews from '@/components/Reviews.astro';
-import CtaBand from '@/components/CtaBand.astro';
-import { reviews } from '@/data/reviews';
+import ConceptHeader from '@/components/home-concept/ConceptHeader.astro';
+import MerchFooter from '@/components/home-concept/MerchFooter.astro';
+import ReviewList from '@/components/reviews/ReviewList.astro';
+import { site } from '@/data/site';
 import { breadcrumbs } from '@/lib/schema';
-const crumbs = [
-  { name: 'Главная', href: '/' },
-  { name: 'Отзывы', href: '/otzyvy' },
-];
----
+import '@/styles/merch-home.css';
+import '@/styles/reviews-page.css';
 
+const places = site.ratings.filter(platform => platform.platform !== 'Авито');
+---
 <BaseLayout
   title="Отзывы клиентов — Мастерская сувениров, Калининград"
-  description="Отзывы о печати на футболках, кружках и сувенирах в Мастерской сувениров. Отзывы собраны на Авито, Яндекс Картах, 2ГИС и других площадках."
+  description="Отзывы клиентов о «Мастерской сувениров» в Калининграде. Что пишут о качестве печати и сроках заказов на Авито, Яндекс Картах и в 2ГИС."
   path="/otzyvy"
-  schema={[breadcrumbs(crumbs)]}
+  schema={[breadcrumbs([{ name: 'Главная', href: '/' }, { name: 'Отзывы', href: '/otzyvy' }])]}
+  homeConcept
 >
-  <InkHero
-    crumbs={crumbs}
-    h1="Отзывы клиентов"
-    mark="клиентов"
-    lead="Настоящие отзывы с Авито, Яндекс Карт и 2ГИС — с площадкой и датой."
-    facts={[
-      { big: String(reviews.length), small: 'отзывов на этой странице' },
-      { big: '3', small: 'площадки: Авито, Яндекс Карты, 2ГИС' },
-    ]}
-  />
-  <div class="band band-tint">
-    <Reviews limit={reviews.length} more={false} scroll={false} />
+  <ConceptHeader slot="header" />
+  <div class="reviews-page">
+    <header class="rp-hero rp-shell">
+      <nav class="rp-crumbs" aria-label="Хлебные крошки"><a href="/">Главная</a><span aria-hidden="true">/</span><span aria-current="page">Отзывы</span></nav>
+      <div class="rp-intro">
+        <h1>Отзывы</h1>
+        <div class="rp-intro-copy"><p>Что говорят о печати, сроках и готовых заказах.</p><a class="rp-text-link" href="#leave-review">Оставить отзыв <span aria-hidden="true">↗</span></a></div>
+      </div>
+    </header>
+
+    <ReviewList />
+    <div class="rp-shell rp-sources">
+      <p>Публикуем подборку отзывов из открытых профилей мастерской. Некоторые тексты сокращены, опечатки исправлены. По ссылкам в карточках можно прочитать все отзывы на каждой площадке.</p>
+      <a class="rp-text-link" href="/portfolio">Посмотреть готовые работы ↗</a>
+      <a class="rp-text-link" href="/price">Сравнить цены ↗</a>
+    </div>
+
+    <section class="rp-platforms rp-shell" aria-labelledby="rp-platforms-title">
+      <div class="rp-platforms-heading"><h2 id="rp-platforms-title">Оценки клиентов</h2></div>
+      <ul class="rp-ratings" role="list">{site.ratings.map(platform => <li><a href={platform.href} target="_blank" rel="noopener noreferrer"><span class="rp-platform-name">{platform.platform}<span aria-hidden="true">↗</span></span><span class="rp-score"><strong>{platform.rating.toFixed(1).replace('.', ',')}</strong><span>из 5</span></span><small>На <time datetime={platform.checked}>{platform.checked.split('-').reverse().join('.')}</time></small><span class="visually-hidden"> (новая вкладка)</span></a></li>)}</ul>
+    </section>
+
+    <section class="rp-leave" id="leave-review" aria-labelledby="rp-leave-title" tabindex="-1">
+      <div class="rp-shell rp-leave-inner">
+        <div><h2 id="rp-leave-title">Расскажете,<br />как всё прошло?</h2><p>Если уже заказывали у нас, поделитесь впечатлениями. Ваш опыт поможет другим выбрать мастерскую.</p></div>
+        <div class="rp-leave-actions"><div class="rp-place-links">{places.map(platform => <a class="rp-button" href={platform.href} target="_blank" rel="noopener noreferrer">Оставить отзыв в {platform.platform === '2ГИС' ? '2ГИС' : 'Яндекс Картах'}<span aria-hidden="true">↗</span><span class="visually-hidden"> (новая вкладка)</span></a>)}</div><p>Для публикации может понадобиться вход в аккаунт площадки.</p></div>
+      </div>
+      <div class="rp-shell rp-feedback"><p>Есть вопрос по вашему заказу?</p><a href={site.social.telegram} target="_blank" rel="noopener noreferrer">Написать в мастерскую <span aria-hidden="true">↗</span><span class="visually-hidden"> (Telegram, новая вкладка)</span></a></div>
+    </section>
   </div>
-  <div class="band">
-    <CtaBand title="Заказывали у нас?" text="Будем благодарны за отзыв на Яндекс Картах, 2ГИС или Авито — это помогает другим найти мастерскую." />
-  </div>
+  <MerchFooter slot="footer" />
 </BaseLayout>

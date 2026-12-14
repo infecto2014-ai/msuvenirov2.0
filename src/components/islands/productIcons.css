@@ -1,29 +1,33 @@
-/* Минималистичные значки изделий в калькуляторе (вместо фото) */
+/* Product icons of the calculator. The drawings use --c / --m / --y for the «print» accent
+   and --paper-2 for small fills; here they get the calculator colours: blue accents on a light-blue tile. */
+.calc-product-ico,
+.calc-result-ico {
+  --c: var(--blue);
+  --m: var(--blue);
+  --y: #8fb2ff;
+  --paper-2: var(--sky-2);
+}
 .calc-product-ico {
-  width: 48px;
-  height: 48px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: var(--paper-2);
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--sky);
   color: var(--ink);
-  transition: background-color 0.18s ease;
+  transition: background-color var(--t-fast) ease;
 }
-.calc-product-ico svg {
+.calc-product-ico svg,
+.calc-result-ico svg {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
   overflow: visible;
 }
-.calc-product:hover .calc-product-ico {
-  background: var(--y-soft);
-}
-.calc-product.is-active .calc-product-ico {
-  background: var(--y-soft);
-}
-.calc-product.is-active .calc-product-ico svg .ico-acc {
-  filter: saturate(1.25);
+.calc-product[aria-pressed='true'] .calc-product-ico {
+  background: var(--white);
 }
 @media (max-width: 560px) {
   .calc-product-ico {

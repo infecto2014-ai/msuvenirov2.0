@@ -1,0 +1,557 @@
+---
+import Logo from '../Logo.astro';
+import ConstructorLink from '../ConstructorLink.astro';
+import Icon from '../ui/Icon.astro';
+import ConceptCatalogLinks from './ConceptCatalogLinks.astro';
+import { site, serviceNav, flatLinks } from '@/data/site';
+interface Props { corporateInquiry?: string; giftHero?: boolean }
+const { corporateInquiry, giftHero = false } = Astro.props;
+
+const links = [
+  { href: '/price', label: 'Цены' },
+  { href: '/korporativnym-klientam', label: 'Компаниям' },
+  { href: '/portfolio', label: 'Наши работы' },
+  { href: '/o-nas', label: 'О нас' },
+  { href: '/otzyvy', label: 'Отзывы' },
+];
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '');
+const samples: Record<string, string[]> = {
+  'Одежда': ['pechat-na-hudi', 'pechat-na-futbolkah'],
+  'Подарки и сувениры': ['znachki', 'pechat-na-kruzhkah'],
+  'Полиграфия': ['vizitki', 'poligrafiya'],
+};
+const groups = serviceNav.map(({ group, links }) => ({
+  group, links, current: flatLinks(links).some(link => link.href === path),
+  photos: (samples[group] ?? []).map(slug => `/img/related/${slug}.webp`),
+}));
+const inCatalog = groups.some(group => group.current);
+---
+
+<header class:list={['concept-header', { 'gift-header': giftHero }]} data-concept-header>
+  <div class="header-line">
+    <a class="brand" href="/" aria-label="Мастерская сувениров — на главную">
+      <Logo size={46} headerMotion />
+    </a>
+
+    <nav class="desktop-nav" aria-label="Главное меню">
+      <details class="dropdown desktop-catalog" data-main-disclosure data-nav-disclosure>
+        <summary class="top-link catalog-trigger" data-current={inCatalog || undefined}>
+          <span class="tiles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          Каталог
+        </summary>
+        <div class="nav-panel catalog-panel">
+          <div class="catalog-grid">
+            {groups.map(({ group, links, current, photos }) => (
+              <section class="collection" data-current={current || undefined}>
+                <h2 class="group-title">
+                  <span>{group}</span>
+                  <span class="samples" aria-hidden="true">
+                    {photos.map(src => <img {src} alt="" width="400" height="300" loading="lazy" decoding="async" />)}
+                  </span>
+                </h2>
+                <ConceptCatalogLinks {links} {path} />
+              </section>
+            ))}
+          </div>
+        </div>
+      </details>
+      {links.map(({ href, label }) => (
+        <a class="top-link" {href} aria-current={path === href ? 'page' : undefined}>{label}</a>
+      ))}
+    </nav>
+
+    <div class="header-actions">
+      <a class="phone" href={site.phoneHref} aria-label={`Позвонить: ${site.phone}`}>
+        <Icon name="phone" size={20} />
+      </a>
+      <a class="order" href={site.phoneHref} data-order="" data-corporate-inquiry={corporateInquiry}>
+        Заказать <Icon name="arrow-right" size={20} />
+      </a>
+    </div>
+
+    <a class="header-cart" href="/smeta" aria-label="Корзина" title="Корзина" data-cart-link aria-current={path === '/smeta' ? 'page' : undefined}>
+      <Icon name="shopping-bag" size={22} />
+      <span class="cart-title">Корзина</span>
+      <span class="cart-badge" data-estimate-count aria-hidden="true" hidden>0</span>
+    </a>
+    <ConstructorLink accent />
+
+    <details class="dropdown mobile-menu" data-main-disclosure data-nav-disclosure>
+      <summary class="menu-toggle" aria-label="Меню"><span aria-hidden="true"></span></summary>
+      <nav class="nav-panel mobile-panel" aria-label="Главное меню">
+        {path === '' && (
+          <div class="quick-products">
+            <a href="/pechat-na-futbolkah">Футболки</a>
+            <a href="/pechat-na-kruzhkah">Кружки</a>
+            <a href="#print-series">Все изделия</a>
+          </div>
+        )}
+        <div class="mobile-groups">
+          {groups.map(({ group, links, current, photos }) => (
+            <details class="collection" name="header-catalog" data-current={current || undefined} data-nav-disclosure>
+              <summary class="group-title">
+                <span class="samples" aria-hidden="true">
+                  {photos.map(src => <img {src} alt="" width="400" height="300" loading="lazy" decoding="async" />)}
+                </span>
+                <span>{group}</span>
+                <span class="plus" aria-hidden="true"></span>
+              </summary>
+              <ConceptCatalogLinks {links} {path} />
+            </details>
+          ))}
+        </div>
+        <div class="mobile-links">
+          <a href="/smeta" data-cart-link>Корзина <span data-estimate-count aria-hidden="true" hidden>0</span></a>
+          {links.map(({ href, label }) => (
+            <a {href} aria-current={path === href ? 'page' : undefined}>
+              {label} <Icon name="arrow-right" size={17} />
+            </a>
+          ))}
+        </div>
+        <div class="mobile-actions">
+          <a class="phone" href={site.phoneHref}><Icon name="phone" size={19} /> Позвонить</a>
+          <a class="order" href={site.phoneHref} data-order="" data-corporate-inquiry={corporateInquiry}>
+            Заказать <Icon name="arrow-right" size={19} />
+          </a>
+        </div>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-concept-header]');
+  if (header) {
+    const menus = [...header.querySelectorAll<HTMLDetailsElement>('[data-main-disclosure]')];
+    const closeOutside = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      for (const menu of menus) {
+        if (!menu.contains(target)) menu.open = false;
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+
+    header.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const menu = (event.target as Element).closest<HTMLDetailsElement>('details[data-nav-disclosure][open]');
+      if (!menu) return;
+      event.preventDefault();
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    });
+
+    header.addEventListener('click', event => {
+      const anchor = (event.target as Element).closest('a[href]:not([data-order])');
+      if (anchor) {
+        for (const menu of menus) menu.open = false;
+      }
+    });
+
+    const nav = header.querySelector<HTMLElement>('.desktop-nav')!;
+    const catalog = nav.querySelector<HTMLDetailsElement>('.desktop-catalog')!;
+    const mark = () => {
+      const item = nav.querySelector<HTMLElement>('.top-link:focus-visible')
+        ?? nav.querySelector<HTMLElement>('.top-link:hover')
+        ?? nav.querySelector<HTMLElement>('details[open] > summary')
+        ?? nav.querySelector<HTMLElement>('.top-link:is([data-current], [aria-current])');
+      nav.toggleAttribute('data-marked', !!item);
+      if (!item) return;
+      nav.style.setProperty('--mark-x', item.offsetLeft + 'px');
+      nav.style.setProperty('--mark-width', item.offsetWidth + 'px');
+    };
+    nav.addEventListener('pointerover', event => {
+      // Keep the marker moving continuously across the gaps between links.
+      if ((event.target as Element).closest('.top-link, .catalog-panel')) mark();
+    });
+    nav.addEventListener('pointerleave', mark);
+    nav.addEventListener('focusin', mark);
+    nav.addEventListener('focusout', () => requestAnimationFrame(mark));
+    catalog.addEventListener('toggle', mark);
+    if ('ResizeObserver' in window) new ResizeObserver(mark).observe(nav);
+    document.fonts.ready.then(mark);
+
+    matchMedia('(min-width: 62rem)').addEventListener('change', () => {
+      for (const menu of menus) menu.open = false;
+    });
+  }
+</script>
+
+<style>
+  .concept-header {
+    --edge: clamp(1.125rem, 4.2vw, 4.75rem);
+    --menu-line: rgb(250 250 249 / .18);
+    --accent: var(--merch-ink);
+    --rule: rgb(16 16 16 / .16);
+    container-type: inline-size;
+    position: relative;
+    z-index: 3;
+    background: var(--merch-paper);
+    color: var(--merch-ink);
+    line-height: 1.15;
+  }
+  .gift-header {
+    --accent: var(--merch-lime);
+    --rule: var(--menu-line);
+    color: var(--merch-paper);
+    background: #111112;
+  }
+  .concept-header:has([data-main-disclosure][open]) { z-index: 30; }
+  .concept-header a { text-decoration: none; }
+  .concept-header :global(:focus-visible) { outline-color: var(--accent); outline-offset: 3px; }
+  .gift-header .brand :global(.logo) { color: inherit; }
+
+  .header-line, .catalog-grid {
+    max-width: var(--layout-max);
+    margin-inline: auto;
+    padding-inline: var(--edge);
+  }
+  .header-line {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: clamp(.55rem, 1.05vw, 1rem);
+    min-height: var(--merch-header-size);
+    padding-block: .55rem;
+  }
+  .header-line::after {
+    content: '';
+    position: absolute;
+    inset: auto var(--edge) 0;
+    height: 1px;
+    background: var(--rule);
+    pointer-events: none;
+  }
+  .brand { display: grid; align-items: center; min-height: 44px; margin-right: auto; min-width: 0; }
+  .brand :global(.logo) { min-width: 0; }
+  .brand :global(.logo svg) { width: clamp(9.4rem, 12.9vw, 11.625rem); height: auto; }
+  .desktop-nav, .header-actions { display: none; }
+  .header-cart {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    gap: .45rem;
+    color: inherit;
+    border-radius: 2rem;
+    box-shadow: inset 0 0 0 1px var(--rule);
+    font-weight: 680;
+    letter-spacing: -.025em;
+  }
+  .header-cart:is(:hover, [aria-current]) { background: var(--rule); }
+  .cart-title { display: none; }
+  .cart-badge:not([hidden]) {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    display: grid;
+    place-items: center;
+    min-width: 1.3rem;
+    padding-inline: .25rem;
+    height: 1.3rem;
+    border-radius: 2rem;
+    font: 750 .78rem/1 var(--font);
+    color: var(--merch-ink);
+    background: var(--merch-lime);
+  }
+  @media (min-width: 83rem) {
+    .cart-title { display: inline; }
+    .header-cart { padding-inline: .9rem; }
+  }
+  .phone, .order, .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .38em;
+    min-height: 44px;
+    white-space: nowrap;
+    font-weight: 680;
+    letter-spacing: -.025em;
+  }
+  .order :global(svg) { rotate: -45deg; }
+  .order:is(:hover, :focus-visible) :global(svg) { translate: 2px -2px; }
+  .phone:hover :global(svg) { rotate: -13deg; }
+  .phone:hover, .order:hover { color: var(--accent); }
+
+  @media (min-width: 62rem) {
+    .header-line { flex-wrap: nowrap; }
+    .mobile-menu { display: none; }
+    .desktop-nav, .header-actions {
+      display: flex;
+      align-items: center;
+      font-size: clamp(.9rem, 1.21vw, 1.1rem);
+      letter-spacing: -.018em;
+      white-space: nowrap;
+    }
+    .desktop-nav {
+      justify-content: center;
+      gap: clamp(.75rem, 1.32vw, 1.25rem);
+      margin-inline: auto;
+    }
+    .desktop-nav::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: var(--mark-width, 0px);
+      height: 3px;
+      background: var(--accent);
+      translate: var(--mark-x, 0px);
+      transform: skewX(-24deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .desktop-nav[data-marked]::after { opacity: 1; }
+    .desktop-nav:not([data-marked])::after { display: none; }
+    .top-link {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      font-weight: 580;
+    }
+    .top-link:is(:hover, :focus-visible, [aria-current], [data-current]),
+    .desktop-catalog[open] .catalog-trigger { color: var(--accent); }
+    .catalog-trigger { gap: .55em; font-weight: 700; }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px;
+      width: 1em;
+      height: 1em;
+      color: var(--merch-lime);
+    }
+    .tiles i { background: currentColor; border-radius: 20%; }
+    .tiles i:nth-child(2) { rotate: 14deg; translate: 1px -1px; }
+    .catalog-trigger:hover .tiles { rotate: 90deg; }
+    .desktop-catalog[open] .tiles { rotate: 135deg; }
+    .desktop-catalog[open] .tiles i:nth-child(2) { rotate: 0deg; translate: 0; }
+    .header-actions { gap: clamp(.55rem, 1.1vw, 1.15rem); }
+    .header-actions .phone { width: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rule); }
+    .header-actions .phone:hover { background-color: var(--rule); }
+    .header-actions .order { gap: .22em; font-size: inherit; }
+  }
+
+  @media (min-width: 62rem) and (max-width: 72rem) {
+    .desktop-nav { gap: clamp(.7rem, calc(5vw - 2.45rem), 1.15rem); }
+    .header-line { gap: .55rem; }
+    .header-actions .order :global(svg) { display: none; }
+    .brand :global(.logo svg) { width: min(13vw, 9.4rem); }
+  }
+
+  .nav-panel {
+    --accent: var(--merch-lime);
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    max-height: calc(100vh - var(--merch-header-size));
+    max-height: calc(100dvh - var(--merch-header-size));
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--merch-paper);
+    background: #181819;
+    box-shadow: 0 1.5rem 2rem -1rem #0005, 0 100vh 0 100vh #0006;
+  }
+  .catalog-panel {
+    left: 50%;
+    translate: -50% 0;
+    width: 100%;
+    width: 100cqi;
+  }
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(0, .88fr);
+    gap: clamp(1.8rem, 4vw, 4rem);
+    padding-block: 1rem 1.35rem;
+  }
+  .group-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: clamp(5.5rem, 7.6vw, 7.5rem);
+    border-bottom: 1px solid var(--menu-line);
+    font: 700 clamp(1.72rem, 2.4vw, 2.25rem)/1.07 'Merch Oswald', var(--font);
+    text-transform: uppercase;
+    letter-spacing: -.025em;
+  }
+  .group-title > span:not(.samples, .plus) { transform: skewX(-8deg); }
+  .collection:is(:hover, :focus-within, [data-current], [open]) .group-title {
+    color: var(--merch-lime);
+    border-color: var(--merch-lime);
+  }
+  .samples {
+    position: relative;
+    width: clamp(4.5rem, 7.15vw, 6.6rem);
+    aspect-ratio: 1.5;
+    flex: none;
+  }
+  .samples img {
+    width: 78%;
+    height: auto;
+    position: absolute;
+    top: 6%;
+    border-radius: .18rem;
+    box-shadow: 0 2px 6px #0006;
+    rotate: -12deg;
+    left: 2%;
+  }
+  .samples img + img { left: 20%; rotate: 8deg; }
+  .collection:is(:hover, :focus-within, [open]) img:first-child { translate: -12% -3%; rotate: -17deg; }
+  .collection:is(:hover, :focus-within, [open]) img + img { translate: 2% -6%; rotate: 12deg; }
+
+  @media (width < 62rem) {
+    .header-line {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto 44px 44px;
+      gap: .55rem;
+      padding-inline: clamp(.75rem, 3.5vw, var(--edge));
+    }
+    .brand { width: min(100%, 10.375rem); }
+    .header-cart { grid-column: 3; grid-row: 1; }
+    .header-line :global(.constructor-link) { grid-row: 1; grid-column: 2; }
+    :global(.home-landing) .header-line :global(.constructor-link.accent) { font-size: min(.9rem, 4.5vw); }
+    .brand :global(.logo svg) { width: 100%; }
+    .menu-toggle {
+      position: relative;
+      width: 44px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px var(--rule);
+    }
+    .menu-toggle::before, .menu-toggle::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 2px;
+      background: currentColor;
+      translate: 0 -3.5px;
+      border-radius: 2px;
+    }
+    .menu-toggle::after { translate: 0 3.5px; }
+    .mobile-menu[open] .menu-toggle { background-color: var(--rule); }
+    .mobile-menu[open] .menu-toggle::before { translate: 0; rotate: 45deg; }
+    .mobile-menu[open] .menu-toggle::after { translate: 0; rotate: -45deg; }
+    .quick-products { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem; }
+    .quick-products a { display: inline-flex; align-items: center; min-height: 44px; color: var(--merch-lime); font-size: .94rem; text-underline-offset: .22em; }
+    .mobile-panel { inset-inline: 0; padding: .3rem var(--edge) max(1.25rem, env(safe-area-inset-bottom)); }
+    .collection { border-bottom: 1px solid var(--menu-line); }
+    .group-title {
+      justify-content: start;
+      min-height: clamp(4.6rem, 17vw, 6rem);
+      gap: clamp(.75rem, 3.65vw, 1.5rem);
+      font-size: clamp(1.26rem, 5.85vw, 2rem);
+      border: none;
+    }
+    .samples { width: clamp(3.7rem, 16vw, 5.5rem); }
+    .plus {
+      position: relative;
+      width: 1.15rem;
+      height: 1.15rem;
+      margin-left: auto;
+      flex: none;
+    }
+    .plus::before, .plus::after {
+      content: '';
+      position: absolute;
+      top: calc(50% - 1px);
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: currentColor;
+    }
+    .plus::after { rotate: 90deg; }
+    .collection[open] .plus::after { rotate: 0deg; }
+    .collection :global(.catalog-links) { padding-top: 0; }
+    .mobile-links, .mobile-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 1.25rem;
+      font-size: clamp(1rem, 3.9vw, 1.2rem);
+      letter-spacing: -.025em;
+    }
+    .mobile-links { margin-block: .75rem 1rem; }
+    .mobile-links a {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      min-height: 46px;
+      font-weight: 550;
+    }
+    .mobile-links a:is(:hover, :focus-visible, [aria-current]) { color: var(--merch-lime); }
+    .mobile-links :global(svg) { rotate: -45deg; color: #a4a4a2; }
+    .mobile-actions { gap: .6rem; }
+    .mobile-actions a {
+      min-height: 48px;
+      border-radius: var(--radius-pill);
+      box-shadow: inset 0 0 0 1px #ffffff57;
+    }
+    .mobile-actions .order { background: var(--merch-paper); color: var(--merch-ink); }
+  }
+
+  @media (max-width: 25rem) {
+    .header-line { gap: .25rem; }
+    .header-line :global(.constructor-link.accent) { padding-inline: .65rem; }
+    .header-line :global(.constructor-link svg) { display: none; }
+  }
+  @media (min-width: 78rem) {
+    .catalog-grid .collection:is(:hover, :focus-within) img:first-child { translate: -36% -6%; }
+    .catalog-grid .collection:is(:hover, :focus-within) img + img { translate: 6% -3%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .concept-header :global(*), .concept-header :global(*::before), .concept-header :global(*::after) {
+      transition-property: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .desktop-nav::after { transition: translate .32s var(--ease-out), width .32s var(--ease-out); }
+    .desktop-nav[data-marked]::after { animation: mark-in .25s var(--ease-out); }
+    @keyframes mark-in { from { scale: .35 1; opacity: 0; } }
+    .menu-toggle::before, .menu-toggle::after, .tiles, .tiles i, .plus::after, .samples img,
+    .order :global(svg), .phone :global(svg) {
+      transition: rotate .38s var(--ease-out), translate .38s var(--ease-out);
+    }
+    .group-title, .top-link, .phone, .order, .mobile-links a {
+      transition: color .18s, border-color .2s, background-color .18s;
+    }
+    .dropdown[open] > .nav-panel { animation: panel-in .25s var(--ease-out) both; }
+    .dropdown[open] > .nav-panel .collection, .mobile-menu[open] :is(.mobile-links, .mobile-actions) {
+      animation: reveal .4s var(--ease-out) var(--delay, 0s) backwards;
+    }
+    .collection:nth-child(2) { --delay: 45ms; }
+    .collection:nth-child(3) { --delay: 90ms; }
+    .mobile-links { --delay: 125ms; }
+    .mobile-actions { --delay: 160ms; }
+    @keyframes panel-in { from { opacity: 0; transform: translateY(-.55rem); } }
+    @keyframes reveal { from { opacity: 0; transform: translateY(.85rem); } }
+
+    @supports selector(details::details-content) {
+      .dropdown::details-content { transition: content-visibility .18s allow-discrete; }
+      .dropdown > .nav-panel {
+        opacity: 0;
+        transform: translateY(-.55rem);
+        transition: opacity .18s, transform .26s var(--ease-out);
+        pointer-events: none;
+      }
+      .dropdown[open] > .nav-panel {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+        animation: none;
+      }
+    }
+    @supports (interpolate-size: allow-keywords) {
+      .mobile-groups .collection { interpolate-size: allow-keywords; }
+      .mobile-groups .collection::details-content {
+        block-size: 0;
+        overflow: clip;
+        opacity: 0;
+        transition: block-size .3s var(--ease-out), opacity .18s ease, content-visibility .3s allow-discrete;
+      }
+      .mobile-groups .collection[open]::details-content { block-size: auto; opacity: 1; }
+    }
+  }
+</style>
