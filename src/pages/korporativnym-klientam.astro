@@ -40,9 +40,12 @@ const schema = [
         <h1 class="team-display" id="team-title">{page.h1}</h1>
         <div class="team-hero-line">
           <p>{page.lead}</p>
-          <a class="team-button" data-order="" data-corporate-inquiry="" data-follow-direction href={site.phoneHref}>
-            {page.request.button} <span aria-hidden="true">↗</span>
-          </a>
+          <div class="team-ctas">
+            <a class="team-button" data-order="" data-corporate-inquiry="" data-follow-direction href={site.phoneHref}>
+              {page.request.button} <span aria-hidden="true">↗</span>
+            </a>
+            <a class="team-kit" href="/nabory">Собрать набор ↗</a>
+          </div>
         </div>
       </header>
       <figure class="team-cover">

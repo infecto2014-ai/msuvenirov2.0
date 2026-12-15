@@ -1,0 +1,68 @@
+.artwork { max-width:var(--layout-max); margin:auto; padding:2rem 4.2% 4rem; }
+.artwork nav { color:var(--merch-muted); font-size:.92rem; }
+.artwork a { color:inherit; text-underline-offset:.2em; }
+.artwork h1.merch-section-title { margin:2rem 0 1rem; text-transform:uppercase; font-size:clamp(2.6rem,5.25vw,6.6rem); }
+.artwork h2 { font:700 clamp(2rem,3.25vw,3.8rem)/1.1 'Merch Oswald',sans-serif; margin:0; text-transform:uppercase; }
+.art-lead { max-width:65ch; margin:1.2rem 0 2rem; font-size:clamp(1rem,1.5vw,1.4rem); line-height:1.45; }
+.art-tool, .art-guide { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(1.5rem,5vw,5rem); align-items:center; }
+.artwork [hidden] { display:none; }
+.art-drop { padding:clamp(1.4rem,3.4vw,4rem); border-radius:.6rem; background:var(--merch-ink); color:white; text-align:center; }
+.art-drop.art-drag { outline:4px solid var(--merch-lime); outline-offset:-6px; }
+.art-stage {
+  display:grid; place-items:center; min-height:12rem; margin-bottom:1.5rem; border:1px dashed #92928f; color:var(--merch-lime);
+  background:linear-gradient(#ffffff0d 1px, transparent 1px),linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
+  background-size:1.5rem 1.5rem; background-position:center;
+}
+.art-stage img { width:100%; height:clamp(12rem,27vh,22rem); object-fit:contain; background:repeating-conic-gradient(#ddd 0% 25%,#fff 0% 50%) 0 0/24px 24px; }
+.art-stage img:not([hidden]) + svg { display:none; }
+.art-pick { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:center; }
+.artwork :is(button,input) { color:inherit; font:inherit; }
+.art-pick label, .artwork .art-cta, .artwork button {
+  display:inline-flex; min-height:46px; align-items:center; justify-content:center; padding:.7rem 1.2rem;
+  font-weight:700; color:#101010; background:var(--merch-lime); border:0; border-radius:4rem; text-decoration:none; cursor:pointer;
+}
+.artwork button[hidden] { display:none; }
+.art-pick label:focus-within, .art-pick button:focus-visible { outline:3px solid white; outline-offset:4px; }
+.art-pick .art-clear { color:white; border:1px solid white; background:none; }
+.art-drop p { margin:.6rem 0 0; font-size:.9rem; color:#deded9; }
+.art-drop .art-error { color:#ffd0ad; }
+.art-error:empty { display:none; }
+.art-math label { font-size:1.1rem; font-weight:700; }
+.art-sizes { display:flex; flex-wrap:wrap; gap:.5rem; margin:.8rem 0 1.45rem; }
+.art-sizes input { width:5.25rem; border:1px solid; padding:.5rem; border-radius:.4rem; text-align:center; font-weight:700; }
+.art-sizes button { background:none; padding:.5rem .85rem; border:1px solid #969690; }
+.art-sizes [aria-pressed=true], .art-sizes button:hover, .artwork .art-cta { background:#101010; color:white; border-color:#101010; }
+#art-result { display:grid; gap:.9rem; border-block:1px solid #b6b6b0; padding-block:1.3rem; line-height:1.4; }
+#art-result strong { font:650 clamp(2.1rem,3.6vw,4.2rem)/1.1 'Merch Oswald',sans-serif; }
+#art-result[data-status] strong { justify-self:start; }
+#art-result[data-status=ok] strong { box-shadow:inset 0 -.31em var(--merch-lime); }
+#art-result[data-status=low] strong { box-shadow:inset 0 -.31em #ffcdac; }
+.art-math p { color:var(--merch-muted); }
+.art-guide { margin-top:clamp(2.5rem,6vw,7rem); }
+.art-guide div div { display:flex; gap:0 1rem; flex-wrap:wrap; }
+.art-guide a { display:inline-flex; align-items:center; min-height:44px; font-weight:700; }
+.art-guide table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
+.art-guide caption { text-align:left; font-size:1.18rem; font-weight:700; margin-bottom:.65rem; }
+.art-guide th, .art-guide td { padding:.85rem .5rem; border-bottom:1px solid #cdcdc8; }
+.art-guide thead { background:#101010; color:white; }
+@media(max-width:54rem) {
+  .artwork { padding-block:1.4rem 2rem; }
+  .art-tool, .art-guide { grid-template-columns:100%; }
+  .artwork h1.merch-section-title { font-size:clamp(2rem,9.3vw,4rem); margin-top:1.3rem; max-width:calc(100% - .8rem); }
+  .art-lead { margin:.85rem 0 1.25rem; }
+  .art-drop { padding:1rem; }
+  .art-stage { min-height:6rem; margin-bottom:1rem; }
+  .art-stage svg { width:4.25rem; }
+  .art-stage img { height:9rem; }
+  .art-sizes { gap:.35rem; margin-bottom:1rem; }
+  .art-sizes button { font-size:.88rem; padding:.35rem .65rem; }
+  .art-sizes input { width:4.2rem; }
+  #art-result { padding-block:1rem; }
+  .art-guide { gap:1rem; }
+  .art-guide table { font-size:.91rem; }
+}
+@media(max-width:22rem) {
+  .art-sizes button { font-size:.83rem; padding:.35rem .45rem; }
+  .art-guide table { font-size:.83rem; }
+  .art-guide td, .art-guide th { padding:.6rem .25rem; }
+}

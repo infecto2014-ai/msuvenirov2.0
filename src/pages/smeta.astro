@@ -40,7 +40,9 @@ import '@/styles/merch-home.css';
   .et-page .et-actions { margin: 1.2rem 0 .6rem; }
   .et-page .et-tools { margin-top: .75rem; background: #f5f5f0; border-radius: 1rem; padding: 1rem; }
   .et-page .et-tools .et-actions { margin: 0; }
+  .order-print-head { display:none; }
   @media print {
+    .order-print-head { display:block; margin-bottom:1rem; }
     body:has(.et-page) > :not(main), main:has(> .et-page) > :not(.et-page),
     .et-page .et-online, .cart-title-row { display: none !important; }
     .et-page { padding: 0; max-width: none; }

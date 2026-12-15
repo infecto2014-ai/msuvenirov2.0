@@ -172,25 +172,31 @@ export default function OrderDialog({ audienceOrderLabel }: { audienceOrderLabel
         focusTarget?.focus();
       }
     };
+    const openFrom = (el: HTMLElement) => {
+      // buttons like «Заказать» on a popular item pass what is ordered: data-order="Футболка с принтом А4, 1 шт"
+      const what = el.dataset.order?.trim();
+      // plain «Заявка» buttons use data-order=""; a bare `data-order` would be rendered by Astro as "true" — not an item
+      const corporateDirection = el.dataset.corporateInquiry;
+      if (corporateDirection === undefined && what && what !== 'true') setComment((c) => (c.includes(what) ? c : c ? `${c}\n${what}` : what));
+      const selectedProduct = el.dataset.orderProduct ?? '';
+      onOpen(el.closest('[data-product-dialog]') ? document.activeElement : el, selectedProduct, corporateDirection);
+    };
     const onClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const el = target.closest<HTMLElement>('[data-order]');
-      if (el && !el.hasAttribute('data-cart-link')) {
-        e.preventDefault();
-        // buttons like «Заказать» on a popular item pass what is ordered: data-order="Футболка с принтом А4, 1 шт"
-        const what = el.dataset.order?.trim();
-        // plain «Заявка» buttons use data-order=""; a bare `data-order` would be rendered by Astro as "true" — not an item
-        const corporateDirection = el.dataset.corporateInquiry;
-        if (corporateDirection === undefined && what && what !== 'true') setComment((c) => (c.includes(what) ? c : c ? `${c}\n${what}` : what));
-        const selectedProduct = el.dataset.orderProduct ?? '';
-        onOpen(el.closest('[data-product-dialog]') ? document.activeElement : el, selectedProduct, corporateDirection);
-      }
+      const el = e.target instanceof Element && e.target.closest<HTMLElement>('[data-order]:not([data-cart-link])');
+      if (!el) return;
+      e.preventDefault();
+      openFrom(el);
     };
     window.addEventListener(ESTIMATE_EVENT, onChange);
-    const onOpenEvent = () => onOpen(null);
+    const onOpenEvent = (e: Event) => {
+      const opener = (e as CustomEvent).detail?.opener;
+      if (opener instanceof HTMLElement) openFrom(opener);
+      else onOpen(null);
+    };
     window.addEventListener(ORDER_OPEN_EVENT, onOpenEvent);
     document.addEventListener('click', onClick);
-    if (location.hash === '#zakaz') onOpen(null);
+    window.dispatchEvent(new Event('order:ready'));
+    if (location.hash === '#zakaz' && !dialog.current?.open) onOpen(null);
     return () => {
       window.removeEventListener(ESTIMATE_EVENT, onChange);
       window.removeEventListener(ORDER_OPEN_EVENT, onOpenEvent);
@@ -616,6 +622,8 @@ export default function OrderDialog({ audienceOrderLabel }: { audienceOrderLabel
             <ConsentField id="order-consent" checked={consent} invalid={touched && !consent} onChange={setConsent} />
             {!orderIntakeEnabled && (import.meta.env.PUBLIC_ORDER_DEMO === 'true' && items.some(i => i.design)
               ? <p class="order-legal">Это демонстрационная версия. Для переноса выберите «Редактировать макет», затем «Оформить заявку» и «Скачать проект». На основном сайте файл можно открыть в разделе «Проекты». <a href="https://msuvenirov.ru/konstruktor">Открыть рабочий конструктор</a>.</p>
+              : import.meta.env.PUBLIC_ORDER_DEMO === 'true'
+              ? <p class="order-legal">Это демонстрационная версия. Отправка заявок отключена. Для проверки оставьте контактные данные пустыми.</p>
               : <p class="order-legal">Онлайн-заявки пока недоступны. <a href={site.phoneHref}>Позвоните нам</a>.</p>)}
             <button type="submit" class="order-btn" disabled={!orderIntakeEnabled || status.kind === 'sending' || fixRun}>
               {status.kind === 'sending' ? 'Отправляем…' : <>Отправить заявку <span aria-hidden="true">↗</span></>}

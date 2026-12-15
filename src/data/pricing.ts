@@ -158,7 +158,8 @@ const round = (n: number) => Math.round(n * 100) / 100;
 export const rub = (n: number): string =>
   `${n.toLocaleString('ru-RU', { maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 1 : 0 })} ₽`;
 
-export const DELIVERY_NOTE = `По Калининграду доставляем по тарифу Яндекса. Заказы дороже ${rub(5000)} доставляем по городу бесплатно.`;
+export const FREE_CITY_DELIVERY_ABOVE = 5000;
+export const DELIVERY_NOTE = `По Калининграду доставляем по тарифу Яндекса. Заказы дороже ${rub(FREE_CITY_DELIVERY_ABOVE)} доставляем по городу бесплатно.`;
 
 /** Labels for price tiers: exact print runs for presets, ranges for free quantities. */
 export const qtyLabels = (from: number[], qty: QtyConfig): string[] => {

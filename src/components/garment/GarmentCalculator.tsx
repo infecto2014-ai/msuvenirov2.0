@@ -1,5 +1,6 @@
 import CartButton from '../islands/CartButton';
 import { cartPreset } from '@/lib/cart-edit';
+import { textileUrlPreset } from '@/lib/textile-url';
 import { useEffect, useLayoutEffect, useId, useRef, useState } from 'preact/hooks';
 import CalculatorEstimate from '../islands/CalculatorEstimate';
 import PrintStudioLink from '../islands/PrintStudioLink';
@@ -169,7 +170,8 @@ export default function GarmentCalculator({ category, tiles, kind }: Props) {
       root.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     };
     const [cat, product] = new URLSearchParams(window.location.search).get('calc')?.split(':') ?? [];
-    if (cat === category && product) apply({ product, options: {}, qty: findProduct(cat, product)?.qty.default ?? 1 });
+    if (cat === category && product) apply(textileUrlPreset(location.search) ??
+      { product, options: {}, qty: findProduct(cat, product)?.qty.default ?? 1 });
     apply(calculatorReturnState()?.studioPreset ?? cartPreset());
     apply(takeCalcPreset(window));
     refresh();

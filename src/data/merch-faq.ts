@@ -17,6 +17,7 @@ export const merchFaq: MerchQuestion[] = [
   {
     q: 'Поможете, если нет макета?',
     a: 'Да. Пришлите фото, эскиз или опишите идею. Простой макет подготовим бесплатно, стоимость сложной работы согласуем заранее. Перед печатью покажем макет на утверждение.',
+    links: [{ href: '/proverka-maketa', label: 'Проверить разрешение фото' }],
   },
   {
     q: 'Можно напечатать рисунок на своей вещи?',
@@ -41,6 +42,7 @@ export const merchFaq: MerchQuestion[] = [
       { href: '/pechat-na-kepkah', label: 'Бейсболки' },
       { href: '/znachki', label: 'Значки' },
       { href: '/korporativnym-klientam', label: 'Для компаний' },
+      { href: '/nabory', label: 'Собрать набор' },
     ],
   },
   {

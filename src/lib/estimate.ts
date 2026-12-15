@@ -228,13 +228,13 @@ export const addToEstimate = (item: Omit<EstimateItem, 'id'>, persistent = false
 };
 
 /** Add a reviewed calculation atomically. Never evict another draft or its artwork. */
-export function appendCalculation(rows: Omit<EstimateItem, 'id'>[]) {
+export function appendCalculation(rows: Omit<EstimateItem, 'id'>[], source: 'repeat' | 'kit' | 'companion' = 'repeat') {
   const active = getEstimate();
   if (!rows.length || active.length + rows.length > ESTIMATE_MAX_LINES) {
     throw new Error('В корзине не хватает места. Можно добавить до ' + ESTIMATE_MAX_LINES + ' позиций.');
   }
   write([...active, ...rows.map(row => ({ ...row, id: crypto.randomUUID() }))], true);
-  trackGoal('estimate_repeat');
+  if (source === 'repeat') trackGoal('estimate_repeat');
   trackGoal('estimate_add');
 }
 

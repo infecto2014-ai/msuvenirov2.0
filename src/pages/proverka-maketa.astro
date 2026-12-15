@@ -1,0 +1,87 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ConceptHeader from '@/components/home-concept/ConceptHeader.astro';
+import MerchFooter from '@/components/home-concept/MerchFooter.astro';
+import CatalogContact from '@/components/CatalogContact.astro';
+import CatalogFaq from '@/components/CatalogFaq.astro';
+import { breadcrumbs, faqPage } from '@/lib/schema';
+import { dtfPrint } from '@/data/pricing';
+import { MAX_FILE_MB } from '@/lib/order-files';
+import { targetDpi, requiredPixels } from '@/lib/artwork-size';
+import '@/styles/merch-home.css';
+import '@/styles/artwork.css';
+
+const path = '/proverka-maketa';
+const formats = Object.values(dtfPrint).map(({ label, size }) => {
+  const [width, height] = size.split(' ')[0].split('×').map(Number);
+  if (!width || !height) throw new Error('Проверьте размер печати ' + label);
+  return { label, width, height };
+});
+const faq = [
+  { q: 'Какой файл лучше для печати на футболке?', a: 'Для DTF подойдёт PNG в размере печати с прозрачным фоном. Если белый прямоугольник вокруг рисунка не нужен, проверьте фон перед заказом. Тонкие линии и мелкий текст лучше делать толщиной от 1 мм.' },
+  { q: 'Что делать, если разрешение низкое?', a: 'Попробуйте найти исходное фото в галерее или попросите прислать его файлом без сжатия. Если оригинал недоступен, уменьшите размер принта или покажите снимок мастеру. Простое увеличение числа пикселей не вернёт потерянные детали.' },
+  { q: 'Можно прислать логотип в векторе?', a: 'Да, приложите AI, CDR или PDF с текстом в кривых к заявке. Для векторной графики расчёт по пикселям не нужен. Если внутри файла есть фотографии, их стоит проверить отдельно.' },
+  { q: 'Почему в свойствах файла написано 72 dpi?', a: 'Значение в свойствах может отличаться от разрешения при печати. Для расчёта мы делим ширину изображения в пикселях на ширину будущего отпечатка в дюймах.' },
+];
+---
+<BaseLayout homeConcept {path} title="Проверка макета для печати онлайн — размер в см и dpi"
+  description="Проверьте, хватит ли разрешения фото для печати. Узнайте размер принта при 300 dpi, требования к PNG и размеры нанесения на одежду в мастерской Калининграда."
+  shareImage="/img/price/cover-1200.webp" shareImageWidth={1200} shareImageHeight={800} shareImageAlt="Принты на футболке и кружке"
+  schema={[breadcrumbs([{name:'Главная',href:'/'},{name:'Проверка макета',href:path}]),faqPage(faq)]}>
+  <ConceptHeader slot="header" />
+  <article class="artwork">
+    <nav aria-label="Хлебные крошки"><a href="/">Главная</a> / <span aria-current="page">Проверка макета</span></nav>
+    <h1 class="merch-section-title">Хватит ли пикселей для печати?</h1>
+    <p class="art-lead">Выберите фото и укажите ширину принта. Проверка проходит в браузере. Файл никуда не отправляется и не добавляется в корзину.</p>
+    <section class="art-tool" aria-label="Проверка разрешения" data-merch-calculator hidden>
+      <div class="art-drop">
+        <div class="art-stage">
+          <img alt="Предпросмотр выбранного изображения" hidden />
+          <svg width="86" height="76" viewBox="0 0 86 76" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+            <rect x="11" y="12" width="64" height="52" rx="3"/><circle cx="29" cy="27" r="6"/>
+            <path d="M12 55l20-15 11 8 14-18 17 22M3 16V4h12m56 0h12v12M3 60v12h12m56 0h12V60"/>
+          </svg>
+        </div>
+        <div class="art-pick">
+          <label><input class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.webp" aria-describedby="art-types"/><span>Выбрать файл</span></label>
+          <button type="button" class="art-clear" hidden>Убрать</button>
+        </div>
+        <p id="art-types">JPG, PNG или WebP до {MAX_FILE_MB} МБ</p>
+        <p class="art-error" role="alert"></p>
+      </div>
+      <div class="art-math">
+        <label for="art-width">Ширина принта в сантиметрах</label>
+        <div class="art-sizes">
+          <input id="art-width" inputmode="decimal" value="21" maxlength="5" aria-describedby="art-result" />
+          {formats.map(f => <button type="button" data-width={f.width}>{f.width} см</button>)}
+        </div>
+        <div id="art-result" role="status" aria-atomic="true"></div>
+        <p>Оцениваем только число пикселей, включая поля. Резкость фото, фон и тонкие детали проверит мастер.</p>
+        <a href="/#quick-price" class="art-cta">Рассчитать стоимость печати ↗</a>
+      </div>
+    </section>
+    <div class="calc-chat-slot kit-chat"></div>
+    <noscript>Для проверки файла включите JavaScript или сверьте размеры по таблице ниже.</noscript>
+    <section class="art-guide">
+      <div>
+        <h2>Размеры принтов на одежде</h2>
+        <p>В таблице указаны рабочие размеры нанесения в нашей мастерской. Если рисунок занимает всё поле, ориентируйтесь на обе стороны. Для горизонтального макета поменяйте их местами.</p>
+        <div><a href="/pechat-na-futbolkah">Печать на футболках ↗</a> <a href="/dtf-pechat#raskladka">Раскладка на листе DTF ↗</a></div>
+      </div>
+      <table>
+        <caption>Размер изображения для {targetDpi} dpi</caption>
+        <thead><tr><th>Принт</th><th>Поле, см</th><th>Пиксели</th></tr></thead>
+        <tbody>{formats.map(({label,width,height}) =>
+          <tr><th scope="row">{label}</th><td>{width} × {height}</td><td>{requiredPixels(width)} × {requiredPixels(height)}</td></tr>
+        )}</tbody>
+      </table>
+    </section>
+  </article>
+  <CatalogFaq title="Подготовка макета" {faq} />
+  <CatalogContact title="Показать макет мастеру" product="Проверка макета для печати" action="Приложить файл к заявке"
+    copy="Заново выберите оригинал в форме и укажите изделие, ширину рисунка и тираж. Подскажем, как подготовить файл к печати." />
+  <MerchFooter slot="footer" />
+</BaseLayout>
+<script>
+  import '@/scripts/artwork';
+</script>

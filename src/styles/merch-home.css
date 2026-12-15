@@ -55,6 +55,7 @@ body.merch-home {
   transform-origin: left bottom;
 }
 
+.merch-home .kit-chat:not(:empty) { margin-top:1rem; display:flex; justify-content:flex-end; }
 .merch-home .skip-link {
   background: var(--merch-lime);
   color: var(--merch-ink);

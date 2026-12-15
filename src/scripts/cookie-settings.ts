@@ -119,7 +119,7 @@ function startTool(event: Event) {
   const control = event.target.closest('button,input,select,textarea,canvas,[role="button"],[role="radio"]');
   if (!control || control.closest('dialog')) return;
   const goal = control.closest('#konstruktor') ? 'editor_start'
-    : control.closest('#calc,#tshirt-calc,#hoodie-calc,.clothing-calculator') ? 'calc_start' : null;
+    : control.closest('#calc,#tshirt-calc,#hoodie-calc,.clothing-calculator,[data-merch-calculator]') ? 'calc_start' : null;
   if (goal && !started.has(goal)) {
     started.add(goal);
     sendGoal(goal);

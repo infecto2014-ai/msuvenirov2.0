@@ -41,6 +41,7 @@ const { title, description, path, analytics = !noindex, schema = [], homeConcept
 const { shareTitle = title, shareDescription = description, shareImageWidth, shareImageHeight, shareImageAlt } = Astro.props;
 const pathname = (path ?? Astro.url.pathname).replace(/\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = `${site.url}${pathname === '/' ? '/' : pathname}`;
+const deferOrder = ['/', '/price', '/portfolio', '/korporativnym-klientam', '/novogodnie-podarki', '/o-nas', '/otzyvy', '/proverka-maketa'].includes(pathname);
 const ogImage = new URL(shareImage, site.url).href;
 const ld = [localBusiness(), website(), ...pageSchema({ name: title, description, url: canonical, image: ogImage }, schema)];
 const chatPreview = import.meta.env.PROD && process.env.PRIVACY_PREVIEW === '1';
@@ -96,7 +97,10 @@ const chatEnabled = chatPreview || (import.meta.env.DEV && process.env.WORKSHOP_
     </main>
     {homeConcept ? <slot name="footer" /> : <Footer />}
     {!homeConcept && <MobileBar />}
-    <OrderDialog client:load audienceOrderLabel={Astro.props.audienceOrderLabel} />
+    {deferOrder ? <div>
+      <p data-order-loading role="status" hidden>Открываем форму заказа…</p>
+      <OrderDialog client:order audienceOrderLabel={Astro.props.audienceOrderLabel} />
+    </div> : <OrderDialog client:load audienceOrderLabel={Astro.props.audienceOrderLabel} />}
 
     <script>
       import '@/scripts/estimate-badge';

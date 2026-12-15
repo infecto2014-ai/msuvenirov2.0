@@ -1,0 +1,70 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ConceptHeader from '@/components/home-concept/ConceptHeader.astro';
+import MerchFooter from '@/components/home-concept/MerchFooter.astro';
+import CatalogContact from '@/components/CatalogContact.astro';
+import CatalogFaq from '@/components/CatalogFaq.astro';
+import KitBuilder from '@/components/islands/KitBuilder';
+import { examples, initialKit, kitEstimate, kitHash } from '@/lib/kit';
+import { breadcrumbs, faqPage, localService } from '@/lib/schema';
+import { kitPicks, pickLink } from '@/lib/merch-picks';
+import { DELIVERY_NOTE, rub } from '@/data/pricing';
+import '@/styles/merch-home.css';
+import '@/styles/kits.css';
+
+const path = '/nabory';
+const title = 'Подарочные наборы с логотипом в Калининграде — расчёт цены';
+const description = 'Соберите подарки для коллег, класса или гостей мероприятия. Укажите тираж и бюджет на человека, сравните наборы с печатью и посчитайте стоимость всего заказа.';
+const image = '/images/corporate-team/hero-1600.webp';
+const faq = [
+  { q: 'Можно напечатать один логотип на разных предметах?', a: 'Да. Приложите логотип в корзине и напишите, на каких изделиях его разместить. Перед печатью согласуем размер и расположение на каждом предмете.' },
+  { q: 'Как заказать футболки разных размеров?', a: 'Посчитайте общее число футболок, а в комментарии к заказу укажите, сколько нужно каждого размера. Уточним наличие перед оплатой.' },
+  { q: 'Можно заменить один предмет или заказать его в другом количестве?', a: 'В корзине каждое изделие будет отдельной строкой. Там можно изменить тираж, убрать позицию или перейти к её настройкам. При изменении тиража цена за штуку может поменяться.' },
+  { q: 'Что входит в стоимость набора?', a: 'В расчёте учтены выбранные изделия и печать. Если нужна общая упаковка или сложный макет, обсудим их отдельно. ' + DELIVERY_NOTE },
+  { q: 'Когда можно забрать подарки?', a: 'Укажите дату вручения в заявке. Проверим наличие изделий и загрузку мастерской, затем подтвердим срок. Самовывоз в Калининграде из ТЦ «Экватор».' },
+];
+const schema = [
+  breadcrumbs([{ name: 'Главная', href: '/' }, { name: 'Подарочные наборы', href: path }]),
+  localService({ name: 'Печать на подарочных наборах', description, image, url: path, serviceType: 'Печать на одежде и сувенирах' }),
+  faqPage(faq),
+];
+---
+<BaseLayout homeConcept {title} {description} {path} {schema} shareImage={image} shareImageWidth={1600} shareImageHeight={683}
+  shareImageAlt="Пример мерча с общим знаком на кружке, поло и шоппере">
+  <ConceptHeader slot="header" />
+  <article class="kits">
+    <nav aria-label="Хлебные крошки"><a href="/">Главная</a> / <span aria-current="page">Подарочные наборы</span></nav>
+    <header>
+      <h1 class="merch-section-title">Подарочные наборы</h1>
+      <p>Напечатаем ваш логотип, рисунок или фото. Выберите готовое сочетание или соберите своё.</p>
+    </header>
+    <noscript>
+      <p>Чтобы изменить состав набора, включите JavaScript. Цены для тиража в {initialKit.qty} шт. можно сверить на страницах изделий.</p>
+      <ul>{kitPicks.map(p => <li><a href={pickLink(p, initialKit.qty)}>{p.label} ↗</a></li>)}</ul>
+    </noscript>
+    <KitBuilder client:load />
+    <div class="calc-chat-slot kit-chat"></div>
+    <section class="kit-samples" aria-labelledby="sample-title">
+      <figure><img src={image} srcset="/images/corporate-team/hero-800.webp 800w, /images/corporate-team/hero-1600.webp 1600w"
+        sizes="(max-width: 800px) 94vw, 48vw" width="1600" height="683" loading="lazy"
+        alt="Пример нанесения одинакового логотипа на поло, кружку и шоппер" />
+        <figcaption>Пример оформления мерча</figcaption></figure>
+      <div>
+        <h2 id="sample-title">Сколько стоят подарки для {initialKit.qty} человек?</h2>
+        {examples.map(ex => {
+          const quote = kitEstimate(initialKit.qty, ex.keys);
+          return <a href={kitHash(initialKit.qty, ex.keys)} data-kit-sample>
+            <span>{quote.available.filter(({p}) => ex.keys.includes(p.key)).map(({p}) => p.label).join(' + ')}</span>
+            <b>{rub(quote.total)} ↗</b>
+          </a>;
+        })}
+        <p>В каждой строке указана сумма за весь тираж. <a href="/korporativnym-klientam">Условия для компаний ↗</a></p>
+      </div>
+    </section>
+  </article>
+  <CatalogFaq title="Вопросы о наборах" {faq} />
+  <CatalogContact id="custom-kit" headingId="kit-request" title="Нужен другой состав или тираж?"
+    copy="Укажите число получателей, бюджет и дату вручения. Если уже есть логотип или пример подарка, приложите файл."
+    product="Подарочные наборы" action="Запросить расчёт" directions="Как добраться" />
+  <MerchFooter slot="footer" />
+</BaseLayout>

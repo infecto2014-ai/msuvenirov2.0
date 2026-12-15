@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { resolve, sep } from 'node:path';
 
 // Run after preview-rewrite.mjs. Serve only the static build via Playwright.
-const base = 'https://infecto2014-ai.github.io/msuvenirov4.0/';
+const base = 'https://infecto2014-ai.github.io/msuvenirov2.0/';
 const root = resolve('preview-dist');
 const { chromium } = createRequire(import.meta.url)(process.env.CATALOG_PLAYWRIGHT || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });

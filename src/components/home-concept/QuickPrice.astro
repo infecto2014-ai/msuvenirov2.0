@@ -1,0 +1,210 @@
+---
+import { picks, priceBreaks, pickLink, pickMax, maxRun } from '@/lib/merch-picks';
+import { priceSrcset } from '@/lib/price-image';
+import { rub } from '@/data/pricing';
+import { site } from '@/data/site';
+
+const products = picks.filter(p => ['shirt', 'mug', 'bag', 'hoodie', 'own', 'pin'].includes(p.key))
+  .map(p => ({ ...p, steps: priceBreaks(p) }));
+const first = products[0];
+---
+<section id="quick-price" class="quick" aria-labelledby="quick-title" tabindex="-1" data-merch-calculator>
+  <div class="q-heading">
+    <h2 class="merch-section-title" id="quick-title">Сколько стоит печать?</h2>
+    <a href="#print-series">Все изделия ↓</a>
+  </div>
+  <div class="q-layout">
+    <div class="q-options">
+      <div class="q-products" role="group" aria-label="Что печатаем">
+        {products.map((p, index) => (
+          <a href={pickLink(p, p.steps[0].qty)} data-max={pickMax(p)} data-prices={JSON.stringify(p.steps)} data-info={p.details}
+            data-label={p.label} data-pick={p.key} aria-current={index === 0 ? 'true' : undefined}>
+            <img src={p.photo} srcset={priceSrcset(p.photo)} sizes="(max-width:49rem) 29vw, (min-width:100rem) 17rem, 16vw" width="540" height="540" loading="lazy" decoding="async" alt="" />
+            <span>{p.label}</span>
+          </a>
+        ))}
+      </div>
+      <div class="q-more">
+        <a href="/price">Весь прайс ↗</a>
+        <a href="/nabory" data-kit={maxRun}>Собрать набор ↗</a>
+      </div>
+    </div>
+    <div class="q-estimate">
+      <div class="q-input" hidden>
+        <label for="quick-qty">Тираж, шт.</label>
+        <input id="quick-qty" type="number" step="1" min="1" max={maxRun} inputmode="numeric" value="1" aria-describedby="quick-info" />
+        {[5, 10, 20, 50].map(n => <button type="button" data-size={n}>{n}</button>)}
+      </div>
+      <div id="quick-info" role="status" aria-atomic="true">
+        <p data-current>{first.label}. {first.details}</p>
+        <div class="q-price"><strong>{rub(first.steps[0].unit)}</strong><span>за 1 шт.</span></div>
+        <p data-hint>Стоимость с печатью</p>
+      </div>
+      <button class="q-better" type="button" hidden></button>
+      <a class="q-go" href={pickLink(first, 1)}>Настроить и заказать <span aria-hidden="true">↗</span></a>
+      <a class="q-go" href={site.phoneHref} data-order="" data-order-product="Расчёт тиража" hidden>Запросить расчёт ↗</a>
+    </div>
+  </div>
+  <div class="q-today">
+    <div><h3>Нужно сегодня?</h3>
+      <p>Если макет готов, по согласованию напечатаем до 10 предметов одежды или до 30 кружек за день. Позвоните, чтобы уточнить время выдачи.</p>
+    </div>
+    <div class="q-contacts">
+      <a href={site.phoneHref}>{site.phone}</a>
+      <span>{site.hours}</span>
+      <div class="calc-chat-slot"></div>
+    </div>
+  </div>
+</section>
+<script>
+  import { quickTotal } from '@/lib/quick-total';
+  const root = document.querySelector<HTMLElement>('#quick-price')!;
+  const products = [...root.querySelectorAll<HTMLAnchorElement>('[data-prices]')];
+  let selected = products[0];
+  const input = root.querySelector<HTMLInputElement>('#quick-qty')!;
+  const presets = root.querySelectorAll<HTMLButtonElement>('[data-size]');
+  const total = root.querySelector<HTMLElement>('.q-price strong')!;
+  const unit = root.querySelector<HTMLElement>('.q-price span')!;
+  const better = root.querySelector<HTMLButtonElement>('.q-better')!;
+  better.addEventListener('click', () => { input.value = better.value; refresh(); input.focus(); });
+  const hint = root.querySelector<HTMLElement>('[data-hint]')!;
+  const action = root.querySelector<HTMLAnchorElement>('.q-go')!;
+  const custom = root.querySelector<HTMLAnchorElement>('[data-order]')!;
+  const kit = root.querySelector<HTMLAnchorElement>('[data-kit]')!;
+  const money = (n: number) => n.toLocaleString('ru-RU') + ' ₽';
+  function refresh() {
+    const steps: { qty: number; unit: number }[] = JSON.parse(selected.dataset.prices!);
+    const n = input.valueAsNumber;
+    const min = steps[0].qty;
+    input.max = selected.dataset.max!;
+    const large = Number.isSafeInteger(n) && n > Number(input.max);
+    const valid = Number.isSafeInteger(n) && n >= min && !large;
+    input.min = String(min);
+    input.setAttribute('aria-invalid', String(!valid && !large));
+    presets.forEach(button => {
+      button.disabled = Number(button.dataset.size) < min;
+      button.setAttribute('aria-pressed', String(n === Number(button.dataset.size)));
+    });
+    root.querySelector('[data-current]')!.textContent = selected.dataset.label + '. ' + selected.dataset.info;
+    better.hidden = true;
+    action.hidden = !valid;
+    custom.hidden = !large;
+    const set = ({ shirt:'shirt.mug', bag:'bag.mug', hoodie:'hoodie.mug', pin:'pin.mug' } as Record<string, string>)[selected.dataset.pick!] ?? 'mug.bag';
+    custom.dataset.orderProduct = selected.dataset.label + ', ' + n + ' шт. · ' + selected.dataset.info;
+    kit.hash = valid && n <= Number(kit.dataset.kit) ? 'kit=' + n + '.' + set : '';
+    if (!valid) {
+      total.textContent = '';
+      unit.textContent = '';
+      hint.textContent = large ? 'Тираж больше ' + input.max + ' шт. рассчитаем по запросу.' :
+        'Укажите целое число от ' + min + ' до ' + input.max + '.';
+      return;
+    }
+    const price = steps.filter(s => s.qty <= n).pop()!.unit;
+    const amount = quickTotal(price, n);
+    total.textContent = money(amount);
+    unit.textContent = n + ' × ' + money(price);
+    const next = steps.find(s => s.qty > n && s.unit < price);
+    hint.textContent = next ? 'От ' + next.qty + ' шт. — по ' + money(next.unit) + ' за штуку.' : 'Цена за весь тираж с печатью.';
+    const nextAmount = next && quickTotal(next.unit, next.qty);
+    if (next && nextAmount && nextAmount < amount) {
+      better.value = String(next.qty);
+      better.textContent = 'Выбрать ' + next.qty + ' шт. за ' + money(nextAmount) + ' · дешевле на ' + money(amount - nextAmount);
+      better.hidden = false;
+    }
+    const url = new URL(selected.href);
+    url.searchParams.set('qty', String(n));
+    action.href = url.href;
+  }
+  root.querySelector<HTMLElement>('.q-input')!.hidden = false;
+  products.forEach(link => {
+    link.setAttribute('role', 'button');
+    link.setAttribute('aria-pressed', String(link === selected));
+    link.removeAttribute('aria-current');
+    link.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); link.click(); } });
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      selected.setAttribute('aria-pressed', 'false');
+      selected = link;
+      link.setAttribute('aria-pressed', 'true');
+      refresh();
+    });
+  });
+  presets.forEach(button => button.addEventListener('click', () => { input.value = button.dataset.size!; refresh(); }));
+  input.addEventListener('input', refresh);
+  window.addEventListener('pageshow', refresh);
+  refresh();
+</script>
+<style>
+  .quick { max-width: var(--layout-max); margin: auto; padding: clamp(2rem,4vw,4.5rem) 4.2%; scroll-margin-top: calc(-1 * var(--header-h)); }
+  .quick:focus { outline: none; }
+  .quick [hidden] { display: none; }
+  .q-heading, .q-more, .q-price { display:flex; align-items:baseline; gap:1rem; justify-content:space-between; }
+  .q-heading { flex-wrap:wrap; margin-bottom:clamp(1.25rem,2.4vw,2.5rem); }
+  .quick h2 { font-size:clamp(2rem,5.3vw,6rem); margin:0; text-transform:uppercase; }
+  .quick a { color:inherit; font-weight:700; text-underline-offset:.2em; }
+  .q-layout { display:grid; grid-template-columns: 1.15fr 1fr; gap:clamp(1.5rem,5vw,6rem); align-items:center; }
+  .q-products { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+  .q-products a { position:relative; text-decoration:none; line-height:1.15; }
+  .q-products img { width:100%; height:clamp(6rem,10vw,11rem); object-fit:cover; margin-bottom:.45rem; border-radius:.4rem; }
+  .q-products :is([aria-current],[aria-pressed=true]) img { outline:3px solid; outline-offset:2px; }
+  .q-products :is([aria-current],[aria-pressed=true])::after {
+    content:'✓'; position:absolute; top:.4rem; right:.4rem; border-radius:50%; background:var(--merch-lime);
+    display:grid; place-items:center; width:1.6rem; height:1.6rem; font-size:1.1rem; color:#101010;
+  }
+  .q-more { margin-top:1rem; }
+  .q-more a { display:inline-flex; align-items:center; min-height:44px; }
+  .q-estimate { background:var(--merch-ink); color:white; padding:clamp(1.3rem,2.6vw,3rem); border-radius:.65rem; }
+  .q-input { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem; font-weight:650; }
+  .q-input input { appearance:textfield; width:4.2rem; background:white; color:#101010; border:0; }
+  .q-input input::-webkit-inner-spin-button { appearance:none; }
+  .q-input :is(input, button) { font:inherit; font-size:1rem; min-height:44px; text-align:center; border-radius:.35rem; padding:.25rem; }
+  .q-input button { background:none; color:inherit; border:1px solid #878787; cursor:pointer; min-width:44px; }
+  .q-input button:disabled { opacity:.5; cursor:default; }
+  .q-input button[aria-pressed=true]:enabled, .q-input button:enabled:hover { background:white; color:#101010; }
+  .q-price { flex-wrap:wrap; column-gap:.5rem; row-gap:.25rem; font-variant-numeric:tabular-nums; }
+  .q-price strong { font:700 clamp(2.5rem,4.5vw,5.6rem)/1.15 'Merch Oswald',sans-serif; letter-spacing:-.03em; }
+  .q-estimate p { margin:1.5rem 0 .45rem; }
+  .q-estimate [data-hint] { margin:.6rem 0 1.35rem; color:#d5d5d2; }
+  .q-better { display:block; min-height:44px; margin:-.9rem 0 1rem; text-decoration:underline; text-underline-offset:.2em; text-align:left; color:var(--merch-lime); font:inherit; font-weight:650; border:0; background:none; padding:0; cursor:pointer; }
+  .quick .q-go { display:flex; min-height:3.4rem; gap:.8rem; align-items:center; justify-content:center; text-decoration:none; border-radius:3rem; padding:.8rem; background:var(--merch-lime); color:#101010; font-size:clamp(1rem,1.3vw,1.35rem); }
+  .quick .q-go[hidden] { display:none; }
+  .q-go:hover { background:white; }
+  .q-today { border-top:1px solid #bbbcb7; padding-top:clamp(1rem,2.4vw,2.4rem); margin-top:clamp(1.2rem,2.7vw,2.7rem); display:flex; flex-wrap:wrap; gap:.75rem 2rem; align-items:center; justify-content:space-between; }
+  .q-today h3 { font:650 clamp(1.8rem,3vw,3rem)/1.2 'Merch Oswald',sans-serif; margin:0; text-transform:uppercase; }
+  .q-today p { max-width:60ch; line-height:1.45; margin:.45rem 0 0; }
+  .q-contacts { display:grid; gap:.3rem; }
+  .q-contacts a { font-size:clamp(1.2rem,2.25vw,2rem); }
+  .q-contacts span { color:var(--merch-muted); }
+  .q-contacts .calc-chat-slot { margin-top:.4rem; }
+  .q-estimate :is(button,input,a):focus-visible { outline:3px solid white; outline-offset:3px; }
+  @media(max-width:65rem) { .q-input label { width:100%; } }
+  @media(max-width:49rem) {
+    .quick { padding-block: 1.15rem; }
+    .q-heading { margin-bottom:.8rem; }
+    .quick h2 { font-size:clamp(1.75rem,8.6vw,2.4rem); max-width:calc(100% - .5rem); }
+    .q-layout { grid-template-columns:100%; gap:.35rem; }
+    .q-products { gap:.8rem; font-size:.875rem; }
+    .q-products img { height:clamp(4.5rem,20vw,8rem); }
+    .q-heading { gap:.5rem; }
+    .q-heading a { font-size:.95rem; }
+    .q-more { margin-top:.35rem; font-size:.94rem; }
+    .q-estimate { padding:1rem; }
+    .q-estimate p { margin-top:.75rem; font-size:.95rem; }
+    .q-estimate [data-hint] { margin-bottom:.9rem; }
+    .q-input { gap:.35rem; justify-content:space-between; }
+    .q-input label { font-size:.9rem; width:auto; }
+    .q-input button { min-width:40px; }
+    .q-more a { min-height:40px; }
+    .q-estimate [data-current] { min-height:2.55em; line-height:1.28; }
+    .q-estimate [data-hint] { margin-top:.4rem; }
+    .q-price strong { font-size:2.35rem; }
+    .q-input input { width:3.75rem; }
+  }
+  @media(max-width:23.99rem) {
+    .q-input [data-size="50"] { display:none; }
+    .q-products { font-size:.8rem; }
+    .q-products img { height:4rem; }
+    .q-input { gap:.25rem; }
+  }
+</style>

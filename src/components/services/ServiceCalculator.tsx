@@ -9,6 +9,7 @@ import { ESTIMATE_EVENT, getEstimate, openOrder, saveCalculation, type EstimateI
 import CalculationSummary, { printSizeHint } from '../islands/CalculationSummary';
 import CalculatorFiles from '../islands/CalculatorFiles';
 import CalcPicker from '../objects/CalcPicker';
+import SheetPlanner from './SheetPlanner';
 import { applyServicePreset, serviceRun } from './service-selection';
 import './ServiceCalculator.css';
 import '../islands/catalog-calculator.css';
@@ -212,6 +213,12 @@ export default function ServiceCalculator({ kind, category, tiles }: Props) {
       </div>
       <p class="sc-hint">{serviceHint}{tile.own && ` ${OWN_PRINT_NOTE}`}</p>
     </fieldset>
+    {dtf && <SheetPlanner product={product} apply={n => {
+      updateQuantity(String(n));
+      const field = document.getElementById(qtyId);
+      field?.focus({ preventScroll:true });
+      field?.scrollIntoView({ block:'center' });
+    }} />}
     <div class="sc-grid">
       {prints.length > 1
         ? <GarmentViews kind={productId === 'tshirt-sub' ? 'cotton' : 'shopper'} product={productId}
@@ -273,7 +280,7 @@ export default function ServiceCalculator({ kind, category, tiles }: Props) {
               const active = run.status === 'priced' && run.qty >= tier.from && run.qty <= last;
               const range = tier.from === last ? String(last) : tier.from + '–' + last;
               return <button type="button" key={tier.from} data-active={active}
-                aria-label={range + ' л. по ' + rub(tier.price) + ' за лист. Выбрать ' + tier.from + ' л.'}
+                aria-label={range + ' л. ' + rub(tier.price) + ' за лист. Выбрать ' + tier.from + ' л.'}
                 aria-current={active ? 'true' : undefined} onClick={() => updateQuantity(String(tier.from))}>
                 <small>{range} л.</small>
                 <strong>{rub(tier.price)}</strong>

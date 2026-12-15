@@ -53,6 +53,9 @@
   line-height: 1.28;
   letter-spacing: -.035em;
 }
+.team-ctas { display:flex; gap:.65rem 1rem; align-items:center; flex-wrap:wrap; flex-shrink:0; max-width:100%; }
+.team-ctas .team-kit { display:inline-flex; align-items:center; min-height:46px; text-underline-offset:.25em; font-weight:700; color:inherit; }
+@media (min-width:45.01rem) and (max-width:70rem) { .team-ctas { flex-direction:column; } }
 .team-button {
   display: inline-flex;
   flex: none;

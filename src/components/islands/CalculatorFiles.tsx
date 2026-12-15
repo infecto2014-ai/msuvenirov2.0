@@ -43,7 +43,7 @@ export default function CalculatorFiles() {
         </svg>
         <span>{files.length ? 'Добавить ещё файл' : 'Прикрепить макет или фото'}</span>
       </label>
-      <div class="calc-files-note" id={hintId}><FileLimits />Файлы сохраняются в этом браузере и будут отправлены с заявкой. Убрать файл можно крестиком рядом с его именем.</div>
+      <div class="calc-files-note" id={hintId}><FileLimits />Файлы сохраняются в этом браузере и будут отправлены с заявкой. Убрать файл можно крестиком рядом с его именем. <a href="/proverka-maketa" target="_blank" rel="noopener">Проверить разрешение фото в новой вкладке ↗</a></div>
       {fileError && (
         <p class="calc-files-err" role="alert">
           {fileError}

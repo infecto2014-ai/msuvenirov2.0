@@ -1,11 +1,11 @@
 // Prepares dist/ for the test preview on GitHub Pages (https://<user>.github.io/<repo>/):
 // adds the repo prefix to internal links and hides the copy from search engines.
-// Usage: node scripts/preview-rewrite.mjs /msuvenirov4.0
+// Usage: node scripts/preview-rewrite.mjs /msuvenirov2.0
 import { rmSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
 const base = (process.argv[2] || '').replace(/\/$/, '');
-if (!base.startsWith('/')) throw new Error('Pass the base path, e.g. /msuvenirov4.0');
+if (!base.startsWith('/')) throw new Error('Pass the base path, e.g. /msuvenirov2.0');
 const owner = process.env.GITHUB_REPOSITORY_OWNER;
 const pagesRoot = owner && `https://${owner.toLowerCase()}.github.io${base}`;
 const dist = 'preview-dist';
