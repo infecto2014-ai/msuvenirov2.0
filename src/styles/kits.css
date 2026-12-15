@@ -87,7 +87,7 @@
   .kits:has(.kb-print) > :not(astro-island), .kb:has(.kb-print) > :not(.kb-print) { display:none !important; }
   .kits:has(.kb-print) { padding:0; margin:0; max-width:none; }
   .kb:has(.kb-print), .kb-print { display:block; font-size:10pt; line-height:1.35; color:black; }
-  .kb-print h1 { font-size:21pt; margin:0; }
+  .kb-print-title { font-size:21pt; font-weight:700; }
   .kb-print h2 { font-size:14pt; margin:1.4em 0 .5em; break-after:avoid; }
   .kb-print p { margin:.75em 0; }
   .kb-print-line { display:grid; grid-template-columns:1fr 10em 7.5em; padding:.75em 0; gap:1em; break-inside:avoid; border-bottom:1px solid #aaa; }

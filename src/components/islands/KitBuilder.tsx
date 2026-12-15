@@ -153,7 +153,7 @@ export default function KitBuilder() {
 
     </aside>
     {valid && <div class="kb-print">
-      <h1>Подарочные наборы с печатью</h1>
+      <div class="kb-print-title">Подарочные наборы с печатью</div>
       <p>{site.name} · {site.address.city} · {site.phone} · {site.email}</p>
       <h2>Выбранный набор · {qty} шт.</h2>
       {selected.map(({ p, row }) => <div class="kb-print-line">

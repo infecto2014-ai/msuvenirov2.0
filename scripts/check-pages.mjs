@@ -34,6 +34,7 @@ for (const name of readdirSync(dist).filter(n => n.endsWith('.html'))) {
   const raw = readFileSync(join(dist, name), 'utf8');
   assert.match(raw, /<meta name="robots" content="noindex, nofollow">/, name);
   assert.equal((raw.match(/<meta name="robots"/g) ?? []).length, 1, name);
+  assert((raw.match(/<h1(?:\s|>)/gi) ?? []).length <= 1, name + ' содержит несколько заголовков h1');
   const ids = new Set();
   pages.set(path, ids);
   visit(parse(raw), path, ids);
